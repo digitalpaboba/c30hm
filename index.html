@@ -695,7 +695,7 @@
                 <div class="bg-white dark:bg-stone-900 border border-amber-200/80 dark:border-stone-800 rounded-xl p-5 sm:p-6">
                     <h2 class="text-base font-bold mb-1">Keamanan &amp; Ubah PIN Panel PJ</h2>
                     <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">
-                        Ganti PIN default agar Panel PJ aman dan tidak dibuka oleh peserta. PIN baru tersimpan otomatis di perangkat ini.
+                        Ganti PIN default agar Panel PJ aman dan tidak dibuka oleh peserta. PIN baru berlaku di semua perangkat.
                     </p>
                     <form id="change-pin-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <input type="password" id="old-pin-input" maxlength="8" required placeholder="PIN Lama"
@@ -1372,7 +1372,7 @@
             renderIqabTable();
             checkMemberIqabProofBox();
             if (sb && typeof m.id === 'string') {
-                sb.rpc('increment_iqab', { p_member_id: m.id }).catch(() => {});
+                sb.rpc('increment_iqab', { p_member_id: m.id }).then(({ error }) => { if (error) showToast(`Belum tersimpan: ${error.message}`, true); });
             }
         }
 
@@ -1387,7 +1387,7 @@
             renderIqabTable();
             checkMemberIqabProofBox();
             if (sb && typeof m.id === 'string') {
-                sb.rpc('reset_iqab', { p_member_id: m.id }).catch(() => {});
+                sb.rpc('reset_iqab', { p_member_id: m.id }).then(({ error }) => { if (error) showToast(`Belum tersimpan: ${error.message}`, true); });
             }
         }
 
@@ -1405,10 +1405,10 @@
             openModal('pj-auth-modal');
         }
 
-        document.getElementById('pj-pin-form').addEventListener('submit', (e) => {
+        document.getElementById('pj-pin-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const pin = document.getElementById('pj-pin-input').value.trim();
-            if (pin === PJ_PIN) {
+            if (sb ? (await sb.rpc('verify_pj_pin', { p_pin: pin })).data === true : pin === PJ_PIN) {
                 isPjUnlocked = true;
                 renderSection('pj');
                 showPjAuthPopup(true, 'Akses PJ Diterima', 'Alhamdulillah, PIN benar. Panel PJ berhasil dibuka dan siap digunakan.');
@@ -1419,13 +1419,13 @@
         });
 
         // Ubah PIN Panel PJ
-        document.getElementById('change-pin-form').addEventListener('submit', (e) => {
+        document.getElementById('change-pin-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const oldPin = document.getElementById('old-pin-input').value.trim();
             const newPin = document.getElementById('new-pin-input').value.trim();
             const confirmPin = document.getElementById('confirm-pin-input').value.trim();
 
-            if (oldPin !== PJ_PIN) {
+            if (!sb && oldPin !== PJ_PIN) {
                 showToast('PIN lama yang kamu masukkan salah.', true);
                 return;
             }
@@ -1438,8 +1438,12 @@
                 return;
             }
 
+            if (sb) {
+                const { data, error } = await sb.rpc('change_pj_pin', { p_old: oldPin, p_new: newPin });
+                if (error || data !== true) { showToast(error ? error.message : 'PIN lama yang kamu masukkan salah.', true); return; }
+            }
             PJ_PIN = newPin;
-            localStorage.setItem('c30hm_pj_pin', newPin);
+            if (!sb) localStorage.setItem('c30hm_pj_pin', newPin);
             e.target.reset();
             showPjAuthPopup(true, 'PIN Berhasil Diubah', 'PIN Panel PJ sudah diperbarui dan aktif digunakan mulai sekarang.');
         });
@@ -1490,6 +1494,8 @@
             if (sb) {
                 try {
                     await saveBatchToDb();
+                    const { error } = await sb.from('app_settings').upsert({ id: 1, pj_signature: pjSignatureDataUrl });
+                    if (error) throw error;
                 } catch (err) {
                     problem = `Belum tersimpan ke database: ${err.message}`;
                 }
@@ -1609,6 +1615,28 @@
             toggleUzurReason();
         });
 
+        let lastDbSignature;
+        const bersih = v => String(v ?? '').replace(/[<>"`]/g, '');
+        function applySignature(url) {
+            pjSignatureDataUrl = url;
+            document.getElementById('pj-signature-preview').src = url;
+            document.getElementById('pj-signature-preview-wrap').classList.toggle('hidden', !url);
+            document.getElementById('pj-signature-clear').classList.toggle('hidden', !url);
+        }
+
+        // Sinkron realtime: setiap perubahan di Supabase langsung dimuat ulang
+        let syncTimer;
+        function jadwalkanSync() {
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(loadFromSupabase, 400);
+        }
+        if (sb) {
+            sb.channel('c30hm-sync')
+                .on('postgres_changes', { event: '*', schema: 'public' }, jadwalkanSync)
+                .subscribe(status => { if (status === 'SUBSCRIBED') jadwalkanSync(); });
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) jadwalkanSync(); });
+        }
+
         // Muat data awal dari Supabase (jika sudah dikonfigurasi)
         async function loadFromSupabase() {
             if (!sb) return;
@@ -1623,6 +1651,7 @@
                     .limit(1)
                     .maybeSingle();
 
+                const batchLama = JSON.stringify(batchConfig);
                 if (batch) {
                     activeBatchId = batch.id;
                     batchConfig = {
@@ -1640,7 +1669,7 @@
 
                 const { data: dbLogs } = await sb
                     .from('reading_logs')
-                    .select('id, member_id, group_track, book_title, pages_read, reading_time, reading_media')
+                    .select('id, member_id, group_track, book_title, pages_read, page_from, page_to, reading_time, reading_media')
                     .eq('log_date', todayWib)
                     .order('created_at', { ascending: false });
 
@@ -1649,7 +1678,7 @@
                 if (dbMembers) {
                     members = dbMembers.map(m => ({
                         id: m.id,
-                        name: m.full_name,
+                        name: bersih(m.full_name),
                         track: m.group_track,
                         iqabCount: m.iqab_count,
                         iqabStart: m.iqab_start_date,
@@ -1666,14 +1695,26 @@
                         id: l.id,
                         name: memberNameMap.get(l.member_id) || 'Peserta',
                         track: l.group_track,
-                        book: l.book_title,
+                        book: bersih(l.book_title),
+                        pageRange: l.page_from ? `${l.page_from}-${l.page_to}` : '',
                         pages: l.pages_read,
-                        extra: [l.reading_time, l.reading_media].filter(Boolean).join(' · ')
+                        extra: bersih([l.reading_time, l.reading_media].filter(Boolean).join(' · '))
                     }));
                 }
 
+                const { data: setting } = await sb.from('app_settings').select('pj_signature').eq('id', 1).maybeSingle();
+                if (setting && setting.pj_signature !== lastDbSignature) {
+                    lastDbSignature = setting.pj_signature;
+                    applySignature(setting.pj_signature || '');
+                }
+
+                // jangan sampai pilihan nama yang sedang diisi ikut ter-reset
+                const select = document.getElementById('member-name-select');
+                const dipilih = select.value;
                 refreshAllViews();
-                if (batch && isPjUnlocked) fillBatchForm();
+                if (members.some(m => m.name === dipilih && m.track === currentTrack)) select.value = dipilih;
+                checkMemberIqabProofBox();
+                if (isPjUnlocked && batchLama !== JSON.stringify(batchConfig)) fillBatchForm();
             } catch (err) {
                 console.error('Gagal memuat data dari Supabase:', err);
             }
@@ -1817,7 +1858,7 @@
                 });
                 if (sb && activeBatchId) {
                     await sb.from('members')
-                        .update({ iqab_count: 0, iqab_start_date: null, iqab_due_date: null })
+                        .update({ iqab_count: 0, iqab_start_date: null, iqab_due_date: null, iqab_proof_url: null, iqab_proof_uploaded_at: null })
                         .eq('batch_id', activeBatchId);
                 }
                 showToast('Seluruh catatan iqab & periode H+3 berhasil direset ke 0.');
