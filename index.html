@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C30HM by PABOBA — Laporan Baca Harian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        arabic: ['Amiri', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Gradasi kuning-putih untuk mode normal (terang) & penyesuaian mode malam */
+        body {
+            background: linear-gradient(180deg, #FEF9C3 0%, #FFFBEB 32%, #FFFFFF 100%);
+            color: #1C1917;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.65;
+            min-height: 100vh;
+            transition: background 250ms ease, color 250ms ease;
+        }
+        html.dark body {
+            background: linear-gradient(180deg, #1C1917 0%, #171412 45%, #0F0E0D 100%);
+            color: #F5F5F4;
+        }
+
+        .font-arabic {
+            font-family: 'Amiri', serif;
+            line-height: 2;
+        }
+
+        /* Animasi mikro seperlunya */
+        .fade-panel {
+            animation: fadeSlideIn 180ms ease-out forwards;
+        }
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn-press {
+            transition: transform 150ms ease-out, background-color 150ms ease-out;
+        }
+        .btn-press:active {
+            transform: scale(0.98);
+        }
+
+        /* Running text pada kotak kuning */
+        .marquee-wrap {
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .marquee-text {
+            display: inline-block;
+            padding-left: 100%;
+            animation: marqueeScroll 38s linear infinite;
+        }
+        @keyframes marqueeScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+        .marquee-wrap:hover .marquee-text {
+            animation-play-state: paused;
+        }
+
+        /* Animasi halus untuk logo PABOBA */
+        .logo-float {
+            animation: logoFloat 3.6s ease-in-out infinite;
+            transition: transform 200ms ease-out;
+        }
+        .logo-float:hover {
+            transform: scale(1.06);
+        }
+        @keyframes logoFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .fade-panel, .marquee-text, .logo-float { animation: none; }
+            .btn-press, .logo-float { transition: none; }
+        }
+
+        /* Siluet baca buku halus khusus mode malam */
+        .dark-bg-silhouette {
+            display: none;
+        }
+        html.dark .dark-bg-silhouette {
+            display: block;
+        }
+
+        @media print {
+            body * { visibility: hidden; }
+            #pj-print-area, #pj-print-area * { visibility: visible; }
+            #pj-print-area { position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #000; padding: 16px; }
+        }
+    </style>
+</head>
+<body class="flex flex-col relative overflow-x-hidden">
+
+    <!-- Siluet Baca Buku untuk Background Mode Malam -->
+    <div class="dark-bg-silhouette pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-[0.06]">
+        <svg class="absolute -bottom-10 -right-10 w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] text-amber-300" viewBox="0 0 240 240" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="120" cy="64" r="26"/>
+            <path d="M52 178c0-30 28-54 68-54s68 24 68 54v16H52v-16z"/>
+            <path d="M36 132l84 22 84-22v56l-84 22-84-22v-56z" opacity="0.85"/>
+            <path d="M120 154v56" stroke="#0F0E0D" stroke-width="5"/>
+        </svg>
+    </div>
+
+    <!-- Overlay Loading Halus Saat Pindah Menu -->
+    <div id="page-loader" class="fixed inset-0 z-50 hidden items-center justify-center bg-white/75 dark:bg-stone-950/75 backdrop-blur-[2px]">
+        <div class="flex flex-col items-center gap-3 px-6 py-4 rounded-xl bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 shadow-sm">
+            <div class="w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-xs font-medium text-stone-700 dark:text-stone-300">Sebentar ya, lagi nyiapin halaman...</p>
+        </div>
+    </div>
+
+    <!-- Pop-up Selamat Datang (Islami) -->
+    <div id="welcome-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/55 backdrop-blur-[2px]">
+        <div class="relative max-w-md w-full bg-white dark:bg-stone-900 border border-amber-300/80 dark:border-amber-500/40 rounded-2xl p-6 sm:p-7 shadow-2xl fade-panel text-center">
+            <!-- Aksen sudut (Corner Frame) -->
+            <span class="pointer-events-none absolute top-2.5 left-2.5 w-6 h-6 border-t-[3px] border-l-[3px] border-amber-400 rounded-tl-lg"></span>
+            <span class="pointer-events-none absolute top-2.5 right-2.5 w-6 h-6 border-t-[3px] border-r-[3px] border-amber-400 rounded-tr-lg"></span>
+            <span class="pointer-events-none absolute bottom-2.5 left-2.5 w-6 h-6 border-b-[3px] border-l-[3px] border-amber-400 rounded-bl-lg"></span>
+            <span class="pointer-events-none absolute bottom-2.5 right-2.5 w-6 h-6 border-b-[3px] border-r-[3px] border-amber-400 rounded-br-lg"></span>
+
+            <!-- Logo PABOBA -->
+            <div class="flex justify-center mb-3">
+                <img id="welcome-logo-img" src="logo-paboba (1).png" alt="Logo PABOBA" class="h-24 w-auto object-contain logo-float drop-shadow-sm"
+                    onerror="this.style.display='none'; document.getElementById('welcome-logo-fallback').classList.remove('hidden');">
+                <div id="welcome-logo-fallback" class="hidden flex flex-col items-center logo-float">
+                    <svg class="w-16 h-16" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M18 10L48 16C51 16.6 53 19.6 52.3 22.7L45.8 50.8C45.1 53.9 42.1 55.8 39 55.1L32 53.6L26 60L25.5 52.1L14.8 49.8C11.7 49.1 9.8 46.1 10.5 43L17 14.9C17.2 13.7 17.5 11.1 18 10Z" fill="#F4C531"/>
+                        <path d="M22 25H31L22 36H31M31 28H42L31 43H42" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="text-sm font-bold tracking-widest text-stone-900 dark:text-stone-100 mt-1">PABOBA</span>
+                </div>
+            </div>
+
+            <p class="font-arabic text-2xl text-amber-700 dark:text-amber-300 mb-1" dir="rtl">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ وَبَرَكَاتُهُ</p>
+            <h2 class="text-lg font-bold text-stone-900 dark:text-stone-100 mt-1">Ahlan wa Sahlan di C30HM by PABOBA</h2>
+            <p class="text-sm text-stone-600 dark:text-stone-300 mt-3 leading-relaxed">
+                Semoga Allah mudahkan langkah kita buat istiqamah baca setiap hari, meski sedikit yang penting rutin.
+            </p>
+            <p class="font-arabic text-lg text-stone-700 dark:text-stone-300 mt-3" dir="rtl">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
+            <button type="button" onclick="closeModal('welcome-modal')"
+                class="btn-press mt-5 w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-900 font-semibold text-sm">
+                Bismillah, Mulai Laporan
+            </button>
+
+            <!-- Nama PJ di sudut kanan bawah -->
+            <p id="welcome-pj-name" class="mt-4 text-right text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                PJ: Ustadz / Admin PABOBA
+            </p>
+        </div>
+    </div>
+
+    <!-- Pop-up Narasi Setelah Submit Bacaan -->
+    <div id="submit-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-950/50 backdrop-blur-[2px]">
+        <div class="max-w-md w-full bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-2xl p-6 shadow-xl fade-panel text-center">
+            <p class="font-arabic text-2xl text-amber-700 dark:text-amber-300 mb-1" dir="rtl">الْحَمْدُ لِلّٰهِ، بَارَكَ اللهُ فِيْكُمْ</p>
+            <h2 class="text-lg font-bold text-stone-900 dark:text-stone-100 mt-1">Laporan Kamu Sudah Masuk</h2>
+            <p id="submit-modal-desc" class="text-sm text-stone-600 dark:text-stone-300 mt-3 leading-relaxed">
+                Jazakumullahu khairan sudah nyempetin baca hari ini. Semoga ilmunya jadi cahaya dan berkah buat aktivitasmu.
+            </p>
+            <button type="button" onclick="closeModal('submit-modal')"
+                class="btn-press mt-5 w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-900 font-semibold text-sm">
+                Alhamdulillah, Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- Pop-up Status Akses PIN Panel PJ (Berhasil / Ditolak) -->
+    <div id="pj-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-950/55 backdrop-blur-[2px]">
+        <div class="max-w-sm w-full bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-2xl p-6 shadow-xl fade-panel text-center">
+            <div id="pj-auth-icon" class="w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center text-xl font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">!</div>
+            <h2 id="pj-auth-title" class="text-lg font-bold text-stone-900 dark:text-stone-100">Status Akses PJ</h2>
+            <p id="pj-auth-desc" class="text-sm text-stone-600 dark:text-stone-300 mt-2 leading-relaxed"></p>
+            <button type="button" onclick="closeModal('pj-auth-modal')"
+                class="btn-press mt-5 w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-900 font-semibold text-sm">
+                Mengerti
+            </button>
+        </div>
+    </div>
+
+    <!-- Bar Atas: Judul C30HM by PABOBA (di atas kotak running text) -->
+    <div class="relative z-20 bg-white/90 dark:bg-stone-900/90 border-b border-amber-200/70 dark:border-stone-800 py-2.5 px-4 text-center">
+        <div class="max-w-4xl mx-auto flex items-center justify-center gap-2.5">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-stone-900 dark:text-amber-200">C30HM by PABOBA</h1>
+            <span class="text-stone-300 dark:text-stone-700">&middot;</span>
+            <span id="batch-header-info" class="text-xs font-medium text-stone-600 dark:text-stone-400">Batch 04</span>
+        </div>
+    </div>
+
+    <!-- Header (Dipindah ke ATAS kotak running text & diseimbangkan) -->
+    <header class="relative z-30 bg-white/85 dark:bg-stone-900/85 border-b border-amber-200/70 dark:border-stone-800 sticky top-0 backdrop-blur-sm">
+        <div class="max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-3.5 flex flex-col gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-3">
+                <!-- Kiri: Logo + Tulisan samping logo -->
+                <div class="flex items-center justify-between sm:justify-start gap-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-amber-50/80 dark:bg-stone-800 border border-amber-200/70 dark:border-stone-700 flex items-center justify-center p-1.5 shrink-0 logo-float">
+                            <img id="header-logo-img" src="logo-paboba (1).png" alt="Logo PABOBA" class="w-full h-full object-contain"
+                                onerror="this.style.display='none'; document.getElementById('header-logo-fallback').classList.remove('hidden');">
+                            <svg id="header-logo-fallback" class="hidden w-8 h-8" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M18 10L48 16C51 16.6 53 19.6 52.3 22.7L45.8 50.8C45.1 53.9 42.1 55.8 39 55.1L32 53.6L26 60L25.5 52.1L14.8 49.8C11.7 49.1 9.8 46.1 10.5 43L17 14.9C17.2 13.7 17.5 11.1 18 10Z" fill="#F4C531"/>
+                                <path d="M22 25H31L22 36H31M31 28H42L31 43H42" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div class="leading-tight">
+                            <p class="text-xs sm:text-sm font-extrabold tracking-wide text-amber-600 dark:text-amber-300 uppercase">Challenge 30 Hari Membaca</p>
+                            <p class="text-[11px] sm:text-xs font-bold tracking-widest text-amber-500/90 dark:text-amber-400/90">(C30HM)</p>
+                        </div>
+                    </div>
+                    <!-- Tombol Mode Malam khusus mobile -->
+                    <button type="button" onclick="toggleTheme()" id="theme-toggle-mobile"
+                        class="sm:hidden btn-press shrink-0 px-3 py-2 rounded-lg border border-amber-200 dark:border-stone-700 bg-amber-50 dark:bg-stone-800 text-xs font-medium text-stone-800 dark:text-stone-200">
+                        Mode Malam
+                    </button>
+                </div>
+
+                <!-- Tengah: Waktu WIB -->
+                <div class="text-center border-t border-amber-100/80 dark:border-stone-800/80 pt-2 sm:border-t-0 sm:pt-0">
+                    <div id="live-clock-wib" class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-amber-300 leading-none">
+                        --:--:-- WIB
+                    </div>
+                    <div class="mt-1 flex items-center justify-center gap-1.5">
+                        <span class="text-[11px] text-stone-500 dark:text-stone-400">Batas setor 23:59 WIB</span>
+                        <span id="lock-badge" class="hidden px-1.5 py-0.5 rounded bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 font-semibold text-[10px]">TERKUNCI</span>
+                    </div>
+                </div>
+
+                <!-- Kanan: Toggle Light / Dark Mode (desktop) -->
+                <div class="hidden sm:flex justify-end">
+                    <button type="button" onclick="toggleTheme()" id="theme-toggle"
+                        class="btn-press shrink-0 px-3.5 py-2 rounded-lg border border-amber-200 dark:border-stone-700 bg-amber-50 dark:bg-stone-800 text-xs font-medium text-stone-800 dark:text-stone-200">
+                        Mode Malam
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigasi Menu (3 Menu Utama: Dashboard, Peserta, Panel PJ) -->
+            <div class="grid grid-cols-3 gap-1.5 bg-white dark:bg-stone-800 border border-amber-300/80 dark:border-stone-700 p-1 rounded-xl shadow-sm" role="tablist">
+                <button type="button" onclick="navigateTo('dashboard')" id="tab-dashboard"
+                    class="btn-press text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg bg-amber-300 dark:bg-amber-400 text-stone-900 shadow-sm whitespace-nowrap">
+                    Dashboard
+                </button>
+                <button type="button" onclick="navigateTo('peserta')" id="tab-peserta"
+                    class="btn-press text-xs sm:text-sm font-medium px-3 py-2 rounded-lg text-stone-700 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-stone-700 whitespace-nowrap">
+                    Peserta
+                </button>
+                <button type="button" onclick="navigateTo('pj')" id="tab-pj"
+                    class="btn-press text-xs sm:text-sm font-medium px-3 py-2 rounded-lg text-stone-700 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-stone-700 whitespace-nowrap">
+                    Panel PJ
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Kotak Kuning Running Text (Kini di bawah header) -->
+    <div class="relative z-20 bg-amber-300 dark:bg-amber-500/90 text-stone-900 text-sm sm:text-base font-medium py-3 border-b-2 border-amber-400/80 dark:border-amber-600">
+        <div class="marquee-wrap max-w-5xl mx-auto px-4">
+            <span id="running-text-content" class="marquee-text">
+                Pengingat C30HM by PABOBA: Baca minimal 5 halaman per hari. Batas setor laporan harian pukul 23:59 WIB. Jika terlewat maka wajib menjalankan iqab (maksimal 3 kali, lebih dari 3 kali dinyatakan gugur). Semoga Allah mudahkan istiqamah kita semua.
+            </span>
+        </div>
+    </div>
+
+    <!-- Konten Utama -->
+    <main class="relative z-10 flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- Notifikasi Inline -->
+        <div id="toast-message" class="hidden mb-5 px-4 py-3 rounded-xl border text-sm fade-panel" role="status"></div>
+
+        <!-- Doa Pagi (Muncul otomatis pukul 06:00 - 07:30 WIB) -->
+        <div id="morning-dua-card" class="hidden mb-6 relative bg-gradient-to-br from-amber-50 via-white to-amber-100/70 dark:from-stone-900 dark:via-stone-900 dark:to-amber-950/30 border border-amber-300/80 dark:border-amber-500/40 rounded-2xl p-6 text-center shadow-sm fade-panel">
+            <span class="pointer-events-none absolute top-2.5 left-2.5 w-5 h-5 border-t-2 border-l-2 border-amber-400 rounded-tl-md"></span>
+            <span class="pointer-events-none absolute top-2.5 right-2.5 w-5 h-5 border-t-2 border-r-2 border-amber-400 rounded-tr-md"></span>
+            <span class="pointer-events-none absolute bottom-2.5 left-2.5 w-5 h-5 border-b-2 border-l-2 border-amber-400 rounded-bl-md"></span>
+            <span class="pointer-events-none absolute bottom-2.5 right-2.5 w-5 h-5 border-b-2 border-r-2 border-amber-400 rounded-br-md"></span>
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-amber-700 dark:text-amber-300 mb-2">Doa Pagi &middot; 06:00 – 07:30 WIB</p>
+            <p id="morning-dua-arabic" class="font-arabic text-2xl sm:text-3xl text-stone-900 dark:text-amber-100 leading-loose" dir="rtl">
+                اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا
+            </p>
+            <p id="morning-dua-latin" class="mt-2 text-xs sm:text-sm italic text-stone-700 dark:text-stone-300">
+                "Allāhumma innī as’aluka ‘ilman nāfi‘an, wa rizqan ṭayyiban, wa ‘amalan mutaqabbalan."
+            </p>
+            <p id="morning-dua-meaning" class="mt-1 text-xs text-stone-500 dark:text-stone-400">
+                Ya Allah, sungguh aku memohon kepada-Mu ilmu yang bermanfaat, rezeki yang baik, dan amal yang diterima.
+            </p>
+            <button type="button" onclick="renderRandomMorningDua()" class="btn-press mt-3 inline-flex items-center px-3 py-1 rounded-full bg-amber-100 hover:bg-amber-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                Ganti Doa Pagi Lainnya
+            </button>
+        </div>
+
+        <!-- 0. Tampilan Dashboard (Highlight Rekapan & Rules) -->
+        <section id="dashboard-view" class="space-y-6 fade-panel">
+            <!-- Highlight Rekapan -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-gradient-to-br from-amber-50 to-white dark:from-stone-900 dark:to-stone-900 border border-amber-300/80 dark:border-stone-800 rounded-xl p-5 shadow-sm">
+                    <span class="text-xs font-medium text-amber-800 dark:text-stone-400">Total Peserta Aktif</span>
+                    <p id="dash-total-members" class="mt-1 text-2xl font-bold text-stone-900 dark:text-amber-300">6</p>
+                    <p id="dash-split-members" class="mt-1 text-xs text-stone-500 dark:text-stone-400">3 Ikhwan &middot; 3 Akhwat</p>
+                </div>
+                <div class="bg-gradient-to-br from-white to-amber-50/70 dark:from-stone-900 dark:to-stone-900 border border-amber-300/80 dark:border-stone-800 rounded-xl p-5 shadow-sm">
+                    <span class="text-xs font-medium text-amber-800 dark:text-stone-400">Sudah Setor Hari Ini</span>
+                    <p id="dash-reported-count" class="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">2</p>
+                    <p id="dash-reported-pct" class="mt-1 text-xs text-stone-500 dark:text-stone-400">33% dari total peserta</p>
+                </div>
+                <div class="bg-gradient-to-br from-amber-50 to-white dark:from-stone-900 dark:to-stone-900 border border-amber-300/80 dark:border-stone-800 rounded-xl p-5 shadow-sm">
+                    <span class="text-xs font-medium text-amber-800 dark:text-stone-400">Total Halaman Hari Ini</span>
+                    <p id="dash-total-pages" class="mt-1 text-2xl font-bold text-stone-900 dark:text-stone-100">26</p>
+                    <p class="mt-1 text-xs text-stone-500 dark:text-stone-400">Akumulasi Ikhwan & Akhwat</p>
+                </div>
+            </div>
+
+            <!-- Ringkasan Peraturan (Rules) -->
+            <div class="bg-white dark:bg-stone-900 border border-amber-200/80 dark:border-stone-800 rounded-xl p-5 sm:p-6">
+                <h2 class="text-base font-bold mb-1">Aturan Main C30HM by PABOBA</h2>
+                <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Biar makin kompak dan istiqamah, yuk perhatikan aturan singkat di bawah ini.</p>
+                <ul class="space-y-3 text-sm text-stone-700 dark:text-stone-300">
+                    <li class="flex items-start gap-3">
+                        <span class="mt-0.5 w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs font-bold shrink-0">1</span>
+                        <span><strong>Baca Minimal 5 Halaman:</strong> Setiap peserta wajib membaca minimal <strong>5 halaman</strong> per hari, lalu isi form laporan di menu <strong>Peserta</strong> (pilih jalur Ikhwan atau Akhwat).</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="mt-0.5 w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs font-bold shrink-0">2</span>
+                        <span><strong>Batas Waktu 23:59 WIB:</strong> Lewat pukul 23:59 WIB, form otomatis terkunci sesuai waktu WIB.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="mt-0.5 w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs font-bold shrink-0">3</span>
+                        <span><strong>Ketentuan Iqab:</strong> Tidak laporan berarti menjalankan iqab (batas waktu H+3). Maksimal tidak laporan <strong>5 kali</strong> selama challenge (baik izin maupun tidak izin), lewat dari 5 kali dinyatakan <strong>Gugur</strong>.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="mt-0.5 w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs font-bold shrink-0">4</span>
+                        <span><strong>Wajib Baca Sampai Tuntas:</strong> Usahakan menyelesaikan buku yang sedang dibaca hingga tuntas.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="mt-0.5 w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs font-bold shrink-0">5</span>
+                        <span><strong>Ganti Buku Karena Udzur:</strong> Jika terpaksa mengganti buku karena udzur tertentu, wajib menuliskan alasannya.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="mt-0.5 w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs font-bold shrink-0">6</span>
+                        <span><strong>Kendala Website:</strong> Jika terkendala laporan via website, silakan konfirmasi di grup lalu laporan segera secara manual.</span>
+                    </li>
+                </ul>
+                <div class="mt-5 pt-4 border-t border-amber-100 dark:border-stone-800 flex justify-end">
+                    <button type="button" onclick="navigateTo('peserta')" class="btn-press px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-900 text-xs font-semibold">
+                        Mulai Setor Bacaan
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. Tampilan Laporan Anggota (Peserta: Ikhwan & Akhwat disatukan) -->
+        <section id="member-view" class="hidden space-y-6 fade-panel">
+
+            <!-- Switcher Grup Ikhwan / Akhwat di dalam menu Peserta -->
+            <div class="flex items-center justify-between flex-wrap gap-3 bg-white dark:bg-stone-900 border border-amber-200/80 dark:border-stone-800 rounded-xl p-3">
+                <p class="text-xs font-medium text-stone-600 dark:text-stone-300 px-1">Pilih jalur laporan kamu:</p>
+                <div class="inline-flex bg-amber-100/70 dark:bg-stone-800 p-1 rounded-lg">
+                    <button type="button" onclick="switchTrack('ikhwan')" id="subtab-ikhwan"
+                        class="btn-press text-xs font-semibold px-4 py-1.5 rounded-md bg-white dark:bg-stone-900 text-stone-900 dark:text-amber-200 shadow-sm">
+                        Ikhwan
+                    </button>
+                    <button type="button" onclick="switchTrack('akhwat')" id="subtab-akhwat"
+                        class="btn-press text-xs font-medium px-4 py-1.5 rounded-md text-stone-600 dark:text-stone-300">
+                        Akhwat
+                    </button>
+                </div>
+            </div>
+
+            <!-- Peringatan Kunci 23:59 WIB -->
+            <div id="lock-warning" class="hidden p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-sm text-red-800 dark:text-red-200">
+                Waktu sudah melewati <strong>23:59 WIB</strong>. Form laporan hari ini sudah terkunci otomatis. Silakan hubungi PJ atau cek menu <strong>Pantau Iqab</strong>.
+            </div>
+
+            <!-- Form Setor Laporan -->
+            <div class="bg-white dark:bg-stone-900 border border-amber-200/80 dark:border-stone-800 rounded-xl p-5 sm:p-6">
+                <div class="border-b border-amber-100 dark:border-stone-800 pb-4 mb-5">
+                    <h2 class="text-base font-bold">Form Setor Bacaan Harian</h2>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                        Yuk isi dengan santai dan jujur. Daftar nama di bawah khusus buat peserta <span id="form-track-label" class="font-semibold text-stone-800 dark:text-amber-300">Ikhwan</span>.
+                    </p>
+                </div>
+
+                <form id="reading-form" class="space-y-4" novalidate>
+                    <!-- Pilihan Nama Peserta (Dipisah Ikhwan & Akhwat) -->
+                    <div>
+                        <label for="member-name-select" class="block text-xs font-semibold mb-1.5">Pilih Nama Peserta</label>
+                        <select id="member-name-select" required onchange="checkMemberIqabProofBox()"
+                            class="w-full px-3.5 py-3 sm:py-2.5 text-base sm:text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                            <!-- Diisi otomatis sesuai grup Ikhwan / Akhwat -->
+                        </select>
+                    </div>
+
+                    <!-- Kotak Otomatis Tanggal & Bukti Screenshot Iqab Story (Muncul jika peserta sedang Wajib Iqab) -->
+                    <div id="member-iqab-box" class="hidden p-4 rounded-xl bg-red-50/80 dark:bg-red-950/30 border border-red-200 dark:border-red-800/60 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-bold text-red-800 dark:text-red-300">Status: Wajib Menjalankan Iqab (H+3)</p>
+                                <p id="member-iqab-period" class="text-xs text-red-700 dark:text-red-300/90 mt-0.5"></p>
+                            </div>
+                            <span id="member-iqab-proof-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">Belum Ada Bukti</span>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-red-200/70 dark:border-red-800/50">
+                            <p class="text-[11px] text-red-700/90 dark:text-red-300/80">Upload bukti <strong>screenshot iqab story</strong> jika belum sempat setor sebelumnya.</p>
+                            <label class="btn-press cursor-pointer inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0">
+                                Upload Bukti Story
+                                <input type="file" id="member-iqab-proof-input" accept="image/*" class="hidden" onchange="handleMemberIqabProofUpload(event)">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Tracking Halaman Bacaan (Wajib: Dari Halaman - Sampai Halaman + Notifikasi Live Minimal 5 Halaman) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="book-title" class="block text-xs font-semibold mb-1.5">Judul Buku yang Dibaca <span class="text-red-500">*</span></label>
+                            <input type="text" id="book-title" required placeholder="Contoh: Tadabbur Al-Fatihah"
+                                class="w-full px-3.5 py-3 sm:py-2.5 text-base sm:text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                        </div>
+                        <div>
+                            <label for="pages-read" class="block text-xs font-semibold mb-1.5">Jumlah Halaman Buku yang Dibaca <span class="text-red-500">*</span></label>
+                            <input type="number" id="pages-read" min="1" required placeholder="Contoh: 250"
+                                class="w-full px-3.5 py-3 sm:py-2.5 text-base sm:text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-amber-50/50 dark:bg-stone-800/60 border border-amber-200/70 dark:border-stone-700 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="page-from" class="block text-xs font-semibold mb-1.5">Dari Halaman <span class="text-red-500">*</span></label>
+                                <input type="number" id="page-from" min="1" required placeholder="Contoh: 1" oninput="syncPageRange()" onchange="syncPageRange()"
+                                    class="w-full px-3.5 py-3 sm:py-2.5 text-base sm:text-sm bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                            </div>
+                            <div>
+                                <label for="page-to" class="block text-xs font-semibold mb-1.5">Sampai Halaman <span class="text-red-500">*</span></label>
+                                <input type="number" id="page-to" min="1" required placeholder="Contoh: 5" oninput="syncPageRange()" onchange="syncPageRange()"
+                                    class="w-full px-3.5 py-3 sm:py-2.5 text-base sm:text-sm bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                            </div>
+                        </div>
+                        <div id="page-range-feedback" class="hidden px-3 py-2 rounded-lg text-xs font-medium border"></div>
+                    </div>
+
+                    <!-- Centang Udzur Ganti Buku & Kolom Alasan -->
+                    <div class="p-4 rounded-xl bg-amber-50/50 dark:bg-stone-800/60 border border-amber-200/70 dark:border-stone-700 space-y-3">
+                        <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" id="uzur-change-book" onchange="toggleUzurReason()"
+                                class="mt-0.5 w-4 h-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400">
+                            <span class="text-xs font-semibold text-stone-800 dark:text-stone-200">
+                                Udzur ganti buku <span class="font-normal text-stone-500 dark:text-stone-400">(centang jika ganti buku sebelum tuntas)</span>
+                            </span>
+                        </label>
+                        <div id="uzur-reason-wrap" class="hidden">
+                            <label for="uzur-reason" class="block text-xs font-semibold mb-1.5">Alasan Ganti Buku <span class="text-red-500">*</span></label>
+                            <input type="text" id="uzur-reason" placeholder="Tuliskan alasan udzur mengganti buku..."
+                                class="w-full px-3 py-3 sm:py-2 text-base sm:text-sm bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                        </div>
+                    </div>
+
+                    <!-- Field Tambahan (Disamakan untuk Ikhwan & Akhwat) -->
+                    <div id="dynamic-extra-fields" class="p-4 rounded-xl bg-amber-50/50 dark:bg-stone-800/60 border border-amber-200/70 dark:border-stone-700 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="relative" id="wrap-reading-time">
+                            <label for="reading-time-input" class="block text-xs font-semibold mb-1.5">Waktu Baca Utama <span class="font-normal text-stone-500">(opsional)</span></label>
+                            <input id="reading-time-input" type="text" autocomplete="off" placeholder="Cari atau pilih waktu baca..."
+                                onfocus="openCustomDropdown('reading-time')"
+                                oninput="filterCustomDropdown('reading-time', this.value)"
+                                class="w-full px-3 py-3 sm:py-2 text-base sm:text-sm bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                            <ul id="reading-time-menu" class="hidden absolute left-0 right-0 top-full mt-1 z-40 max-h-48 overflow-y-auto bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-lg shadow-lg divide-y divide-amber-100/70 dark:divide-stone-800">
+                                <li onclick="selectCustomOption('reading-time', 'Ba\'da Subuh')" class="px-3.5 py-2.5 text-sm cursor-pointer hover:bg-amber-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100">Ba'da Subuh</li>
+                                <li onclick="selectCustomOption('reading-time', 'Siang / Istirahat')" class="px-3.5 py-2.5 text-sm cursor-pointer hover:bg-amber-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100">Siang / Istirahat</li>
+                                <li onclick="selectCustomOption('reading-time', 'Ba\'da Maghrib')" class="px-3.5 py-2.5 text-sm cursor-pointer hover:bg-amber-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100">Ba'da Maghrib</li>
+                                <li onclick="selectCustomOption('reading-time', 'Malam')" class="px-3.5 py-2.5 text-sm cursor-pointer hover:bg-amber-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100">Malam</li>
+                            </ul>
+                        </div>
+                        <div class="relative" id="wrap-reading-media">
+                            <label for="reading-media-input" class="block text-xs font-semibold mb-1.5">Media Baca <span class="font-normal text-stone-500">(opsional)</span></label>
+                            <input id="reading-media-input" type="text" autocomplete="off" placeholder="Cari atau pilih media baca..."
+                                onfocus="openCustomDropdown('reading-media')"
+                                oninput="filterCustomDropdown('reading-media', this.value)"
+                                class="w-full px-3 py-3 sm:py-2 text-base sm:text-sm bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                            <ul id="reading-media-menu" class="hidden absolute left-0 right-0 top-full mt-1 z-40 max-h-48 overflow-y-auto bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-lg shadow-lg divide-y divide-amber-100/70 dark:divide-stone-800">
+                                <li onclick="selectCustomOption('reading-media', 'Buku fisik')" class="px-3.5 py-2.5 text-sm cursor-pointer hover:bg-amber-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100">Buku fisik</li>
+                                <li onclick="selectCustomOption('reading-media', 'E-book / PDF')" class="px-3.5 py-2.5 text-sm cursor-pointer hover:bg-amber-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100">E-book / PDF</li>
+                                <li onclick="selectCustomOption('reading-media', 'Catatan ringkasan')" class="px-3.5 py-2.5 text-sm cursor-pointer hover:bg-amber-50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-100">Catatan ringkasan</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submit-btn"
+                        class="btn-press w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-900 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                        Bismillah, Kirim Laporan
+                    </button>
+                </form>
+            </div>
+
+            <!-- Riwayat Laporan Hari Ini -->
+            <div class="bg-white dark:bg-stone-900 border border-amber-200/80 dark:border-stone-800 rounded-xl p-5 sm:p-6">
+                <h2 class="text-base font-bold mb-1">Riwayat Setoran Hari Ini</h2>
+                <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Laporan terbaru dari grup <span id="history-track-label" class="font-semibold text-stone-800 dark:text-amber-300">Ikhwan</span>.</p>
+                <div id="history-list" class="divide-y divide-amber-100 dark:divide-stone-800"></div>
+            </div>
+        </section>
+
+        <!-- 2. Tampilan Panel PJ (Dengan PIN & Pantau Iqab) -->
+        <section id="pj-view" class="hidden space-y-6 fade-panel">
+            <!-- Gate PIN PJ -->
+            <div id="pj-pin-gate" class="max-w-sm mx-auto bg-white dark:bg-stone-900 border-2 border-amber-300 dark:border-stone-700 rounded-2xl p-6 text-center shadow-sm">
+                <h2 class="text-base font-bold">Akses Terbatas Panel PJ</h2>
+                <p class="text-xs text-stone-500 dark:text-stone-400 mt-1 mb-4">Masukkan PIN PJ untuk membuka pengaturan batch, peserta baru, dan pantau iqab.</p>
+                <form id="pj-pin-form" class="space-y-3">
+                    <input type="password" id="pj-pin-input" maxlength="8" required placeholder="Masukkan PIN (demo: 1234)"
+                        class="w-full text-center tracking-widest px-3.5 py-2.5 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                    <button type="submit" class="btn-press w-full py-2.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-stone-900 text-xs font-semibold">
+                        Buka Panel PJ
+                    </button>
+                </form>
+            </div>
+
+            <!-- Konten Panel PJ (Tampil Setelah PIN Benar) -->
+            <div id="pj-content" class="hidden space-y-6">
+                <div class="flex justify-end">
+                    <button type="button" onclick="lockPjPanel()" class="btn-press text-xs font-medium px-3 py-1.5 rounded-lg border border-amber-300 dark:border-stone-700 hover:bg-amber-50 dark:hover:bg-stone-800">
+                        Kunci Panel PJ
+                    </button>
+                </div>
+
+                <!-- Atur Batch -->
+                <div class="bg-white dark:bg-stone-900 border border-amber-200/80 dark:border-stone-800 rounded-xl p-5 sm:p-6">
+                    <h2 class="text-base font-bold mb-1">Pengaturan Batch (Khusus PJ)</h2>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Atur nama batch, tanggal mulai, dan tanggal selesai tantangan.</p>
+                    <form id="batch-form" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="input-batch-name" class="block text-xs font-semibold mb-1.5">Nama Batch</label>
+                            <input type="text" id="input-batch-name" required
+                                class="w-full px-3 py-2 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg">
+                        </div>
+                        <div>
+                            <label for="input-batch-start" class="block text-xs font-semibold mb-1.5">Tanggal Mulai</label>
+                            <input type="date" id="input-batch-start" required
+                                class="w-full px-3 py-2 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg">
+                        </div>
+                        <div>
+                            <label for="input-batch-end" class="block text-xs font-semibold mb-1.5">Tanggal Berakhir</label>
+                            <input type="date" id="input-batch-end" required
+                                class="w-full px-3 py-2 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label for="input-pj-name" class="block text-xs font-semibold mb-1.5">Nama PJ (Tampil di Pop-up Selamat Datang)</label>
+                            <input type="text" id="input-pj-name" required placeholder="Contoh: Ustadz / Admin PABOBA"
+                                class="w-full px-3 py-2 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg">
+                        </div>
+                        <div class="sm:col-span-3 pt-2 border-t border-amber-100 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-semibold">Tanda Tangan (TTD) PJ untuk PDF Rekapan</p>
+                                <p class="text-[11px] text-stone-500 dark:text-stone-400">Opsional: upload gambar TTD (PNG/JPG). Jika kosong, PDF tetap menyediakan kotak ruang TTD.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="btn-press cursor-pointer inline-flex items-center justify-center px-3.5 py-2 rounded-lg border border-amber-300 dark:border-stone-700 bg-amber-50 dark:bg-stone-800 text-xs font-semibold text-stone-800 dark:text-amber-200">
+                                    Upload TTD
+                                    <input type="file" id="pj-signature-input" accept="image/*" class="hidden" onchange="handleSignatureUpload(event)">
+                                </label>
+                                <button type="button" onclick="clearSignature()" id="pj-signature-clear" class="hidden btn-press px-3 py-2 rounded-lg border border-red-200 dark:border-red-900/50 text-xs font-medium text-red-600 dark:text-red-400">
+                                    Hapus
+                                </button>
+                            </div>
+                        </div>
+                        <div id="pj-signature-preview-wrap" class="hidden sm:col-span-3 flex items-center gap-3 p-3 rounded-lg bg-amber-50/40 dark:bg-stone-800/50 border border-amber-200/70 dark:border-stone-700">
+                            <img id="pj-signature-preview" src="" alt="Preview TTD PJ" class="h-14 w-auto object-contain bg-white rounded border border-stone-200 px-2 py-1">
+                            <span class="text-xs text-stone-600 dark:text-stone-300">TTD siap ditampilkan di hasil Ekspor PDF Rekapan.</span>
+                        </div>
+                        <div class="sm:col-span-3 p-3 rounded-xl bg-amber-50/40 dark:bg-stone-800/50 border border-amber-200/70 dark:border-stone-700 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-xs font-semibold text-stone-700 dark:text-stone-200">Atau gambar TTD langsung di sini:</p>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="clearSignatureCanvas()" class="btn-press px-3 py-1 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-[11px] font-medium text-stone-700 dark:text-stone-300">
+                                        Hapus Goresan
+                                    </button>
+                                    <button type="button" onclick="saveSignatureCanvas()" class="btn-press px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-500 text-stone-900 text-[11px] font-semibold">
+                                        Pakai TTD Ini
+                                    </button>
+                                </div>
+                            </div>
+                            <canvas id="pj-signature-canvas" width="560" height="140" class="w-full h-32 bg-white rounded-lg border border-dashed border-amber-300 cursor-crosshair touch-none"></canvas>
+                        </div>
+                        <div class="sm:col-span-3">
+                            <button type="submit" class="btn-press px-5 py-2.5 rounded-lg bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-900 text-xs font-semibold">
+                                Simpan Pengaturan Batch
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Tambah Peserta Baru -->
+                <div class="bg-white dark:bg-stone-900 border border-amber-200/80 dark:border-stone-800 rounded-xl p-5 sm:p-6">
+                    <h2 class="text-base font-bold mb-1">Tambah Peserta Baru</h2>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">Nama baru akan langsung muncul di daftar pilihan form Ikhwan atau Akhwat.</p>
+                    <form id="add-member-form" class="flex flex-col sm:flex-row gap-3">
+                        <input type="text" id="new-member-name" required placeholder="Nama lengkap peserta"
+                            class="flex-1 px-3 py-2 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg">
+                        <select id="new-member-track"
+                            class="px-3 py-2 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg">
+                            <option value="ikhwan">Ikhwan</option>
+                            <option value="akhwat">Akhwat</option>
+                        </select>
+                        <button type="submit" class="btn-press px-5 py-2 rounded-lg bg-amber-400 hover:bg-amber-500 text-stone-900 text-xs font-semibold">
+                            Tambahkan
+                        </button>
+                    </form>
+
+                    <!-- Import CSV Daftar Peserta -->
+                    <div class="mt-5 pt-4 border-t border-amber-100 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-semibold">Import Daftar Peserta (CSV)</p>
+                            <p class="text-[11px] text-stone-500 dark:text-stone-400">Format tiap baris: <code>Nama Lengkap,ikhwan</code> atau <code>Nama Lengkap,akhwat</code></p>
+                        </div>
+                        <label class="btn-press cursor-pointer inline-flex items-center justify-center px-4 py-2 rounded-lg border border-amber-300 dark:border-stone-700 bg-amber-50 dark:bg-stone-800 text-xs font-semibold text-stone-800 dark:text-amber-200">
+                            Pilih File CSV
+                            <input type="file" id="csv-import-input" accept=".csv,text/csv" class="hidden" onchange="handleCsvImport(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Pendeteksi Iqab (Disatukan di Panel PJ) -->
+                <div id="pj-print-area" class="bg-white dark:bg-stone-900 border border-amber-200/80 dark:border-stone-800 rounded-xl p-5 sm:p-6">
+                    <div class="border-b border-amber-100 dark:border-stone-800 pb-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold">Pendeteksi Tidak Laporan & Status Iqab</h2>
+                            <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                                Peserta yang belum setor lewat 23:59 WIB otomatis dicatat harus menjalankan iqab (batas <strong>H+3</strong>). Maksimal <strong>5 kali</strong> (izin/tanpa izin), lewat dari 5 kali dinyatakan <strong>Gugur</strong>.
+                            </p>
+                        </div>
+                        <button type="button" onclick="exportPdfReport()" class="btn-press shrink-0 px-4 py-2 rounded-lg bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-900 text-xs font-semibold">
+                            Ekspor PDF Rekapan
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-amber-200/80 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
+                                    <th class="py-2.5 pr-3 font-semibold">Nama Peserta</th>
+                                    <th class="py-2.5 px-3 font-semibold">Grup</th>
+                                    <th class="py-2.5 px-3 font-semibold">Alfa / Iqab</th>
+                                    <th class="py-2.5 px-3 font-semibold">Periode Iqab (H+3)</th>
+                                    <th class="py-2.5 px-3 font-semibold">Bukti Story</th>
+                                    <th class="py-2.5 px-3 font-semibold">Status</th>
+                                    <th class="py-2.5 pl-3 font-semibold">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="iqab-tbody" class="divide-y divide-amber-100 dark:divide-stone-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Bersihkan / Reset Data (Khusus PJ) -->
+                <div class="bg-red-50/70 dark:bg-red-950/20 border border-red-200/80 dark:border-red-900/50 rounded-xl p-5 sm:p-6">
+                    <h2 class="text-base font-bold text-red-800 dark:text-red-300 mb-1">Bersihkan / Reset Data</h2>
+                    <p class="text-xs text-red-700/80 dark:text-red-300/80 mb-4">
+                        Gunakan menu ini dengan hati-hati untuk mereset data saat pergantian batch atau membersihkan data uji coba.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <button type="button" onclick="openResetConfirm('logs')"
+                            class="btn-press px-4 py-2.5 rounded-lg border border-amber-300 dark:border-amber-700/60 bg-white dark:bg-stone-900 text-xs font-semibold text-stone-800 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-stone-800">
+                            Reset Setoran Harian
+                        </button>
+                        <button type="button" onclick="openResetConfirm('iqab')"
+                            class="btn-press px-4 py-2.5 rounded-lg border border-amber-300 dark:border-amber-700/60 bg-white dark:bg-stone-900 text-xs font-semibold text-stone-800 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-stone-800">
+                            Reset Semua Iqab
+                        </button>
+                        <button type="button" onclick="openResetConfirm('all')"
+                            class="btn-press px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">
+                            Hapus Semua Peserta &amp; Laporan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ubah PIN Akses Panel PJ -->
+                <div class="bg-white dark:bg-stone-900 border border-amber-200/80 dark:border-stone-800 rounded-xl p-5 sm:p-6">
+                    <h2 class="text-base font-bold mb-1">Keamanan &amp; Ubah PIN Panel PJ</h2>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 mb-4">
+                        Ganti PIN default agar Panel PJ aman dan tidak dibuka oleh peserta. PIN baru tersimpan otomatis di perangkat ini.
+                    </p>
+                    <form id="change-pin-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="password" id="old-pin-input" maxlength="8" required placeholder="PIN Lama"
+                            class="px-3 py-2 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                        <input type="password" id="new-pin-input" maxlength="8" required placeholder="PIN Baru (min. 4 digit)"
+                            class="px-3 py-2 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                        <input type="password" id="confirm-pin-input" maxlength="8" required placeholder="Ulangi PIN Baru"
+                            class="px-3 py-2 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
+                        <div class="sm:col-span-3">
+                            <button type="submit" class="btn-press px-5 py-2.5 rounded-lg bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-900 text-xs font-semibold">
+                                Simpan PIN Baru
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+    <!-- Pop-up Status Akses PIN Panel PJ (Berhasil / Ditolak) -->
+    <div id="pj-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-950/55 backdrop-blur-[2px]">
+        <div class="max-w-sm w-full bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-2xl p-6 shadow-xl fade-panel text-center">
+            <div id="pj-auth-icon" class="w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center text-xl font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">!</div>
+            <h2 id="pj-auth-title" class="text-lg font-bold text-stone-900 dark:text-stone-100">Status Akses PJ</h2>
+            <p id="pj-auth-desc" class="text-sm text-stone-600 dark:text-stone-300 mt-2 leading-relaxed"></p>
+            <button type="button" onclick="closeModal('pj-auth-modal')"
+                class="btn-press mt-5 w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-900 font-semibold text-sm">
+                Mengerti
+            </button>
+        </div>
+    </div>
+
+    <!-- Pop-up Konfirmasi Reset / Bersihkan Data PJ -->
+    <div id="reset-confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-950/55 backdrop-blur-[2px]">
+        <div class="max-w-sm w-full bg-white dark:bg-stone-900 border border-red-200 dark:border-red-800/60 rounded-2xl p-6 shadow-xl fade-panel text-center">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center text-xl font-bold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">!</div>
+            <h2 id="reset-confirm-title" class="text-lg font-bold text-stone-900 dark:text-stone-100">Konfirmasi Reset</h2>
+            <p id="reset-confirm-desc" class="text-sm text-stone-600 dark:text-stone-300 mt-2 leading-relaxed"></p>
+            <div class="mt-5 flex gap-2">
+                <button type="button" onclick="closeModal('reset-confirm-modal')"
+                    class="btn-press flex-1 py-2.5 px-4 rounded-xl border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 font-semibold text-sm">
+                    Batal
+                </button>
+                <button type="button" onclick="executeResetData()"
+                    class="btn-press flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pop-up Pratinjau Bukti Screenshot Iqab Story -->
+    <div id="proof-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-950/60 backdrop-blur-[2px]">
+        <div class="max-w-md w-full bg-white dark:bg-stone-900 border border-amber-200 dark:border-stone-700 rounded-2xl p-5 shadow-xl fade-panel text-center">
+            <h2 id="proof-modal-title" class="text-base font-bold text-stone-900 dark:text-stone-100">Bukti Screenshot Iqab Story</h2>
+            <p id="proof-modal-meta" class="text-xs text-stone-500 dark:text-stone-400 mt-1 mb-3"></p>
+            <div class="rounded-xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 max-h-[60vh] flex items-center justify-center">
+                <img id="proof-modal-img" src="" alt="Bukti Iqab Story" class="w-full h-auto max-h-[60vh] object-contain">
+            </div>
+            <button type="button" onclick="closeModal('proof-modal')"
+                class="btn-press mt-4 w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-900 font-semibold text-sm">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer Profesional -->
+    <footer class="relative z-10 mt-10 bg-white/90 dark:bg-stone-900/90 border-t border-amber-200/80 dark:border-stone-800">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+                <!-- Identitas -->
+                <div class="space-y-2">
+                    <h3 class="text-sm font-bold text-stone-900 dark:text-amber-200">C30HM by PABOBA</h3>
+                    <p class="text-xs text-stone-600 dark:text-stone-400 leading-relaxed max-w-sm">
+                        Platform laporan baca harian komunitas Challenge 30 Hari Membaca. Baca minimal 5 halaman setiap hari, setor sebelum 23:59 WIB.
+                    </p>
+                </div>
+
+                <!-- Tautan & Kontak Resmi -->
+                <div class="space-y-2.5 sm:justify-self-end">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-stone-900 dark:text-amber-200">Hubungi &amp; Ikuti Kami</h4>
+                    <ul class="space-y-2 text-xs">
+                        <li>
+                            <a href="https://instagram.com/30harimembaca" target="_blank" rel="noopener noreferrer"
+                                class="inline-flex items-center gap-2 text-stone-700 dark:text-stone-300 hover:text-amber-600 dark:hover:text-amber-300 transition-colors">
+                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                                </svg>
+                                <span>Instagram: <span class="font-semibold">@30harimembaca</span></span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://wa.me/62895369490875" target="_blank" rel="noopener noreferrer"
+                                class="inline-flex items-center gap-2 text-stone-700 dark:text-stone-300 hover:text-amber-600 dark:hover:text-amber-300 transition-colors">
+                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                                </svg>
+                                <span>WA Admin: <span class="font-semibold">+62 895-3694-90875</span></span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://30hm.vercel.app/" target="_blank" rel="noopener noreferrer"
+                                class="inline-flex items-center gap-2 text-stone-700 dark:text-stone-300 hover:text-amber-600 dark:hover:text-amber-300 transition-colors">
+                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                                </svg>
+                                <span>Website: <span class="font-semibold">30hm.vercel.app</span></span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-amber-100 dark:border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-stone-500 dark:text-stone-400">
+                <span>&copy; 2026 C30HM by PABOBA. All rights reserved.</span>
+                <span>Tetap istiqamah &amp; selamat membaca.</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // KONFIGURASI SUPABASE
+        // Ganti dengan Project URL & anon public key dari Settings -> API Supabase
+        // =========================================================================
+        const SUPABASE_URL = 'https://pyukaepkrdrgnjvffqun.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_5kKoarAuxffwluKUz0-SYw__dEjcYNj';
+        const isSupabaseConfigured = !SUPABASE_URL.includes('YOUR_PROJECT_ID') && !SUPABASE_ANON_KEY.includes('YOUR_ANON_PUBLIC_KEY');
+        const sb = (isSupabaseConfigured && window.supabase)
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+            : null;
+        let activeBatchId = null;
+
+        // State utama (fallback lokal jika Supabase belum diisi)
+        let currentTrack = 'ikhwan';
+        let isPjUnlocked = false;
+        let PJ_PIN = localStorage.getItem('c30hm_pj_pin') || '1234';
+        let batchConfig = {
+            name: 'Batch 04',
+            start: '2026-12-01',
+            end: '2026-12-30',
+            pjName: 'Admin PABOBA'
+        };
+
+        let members = [
+            { id: 1, name: 'Rafi Hidayat', track: 'ikhwan', iqabCount: 0, reportedToday: false },
+            { id: 2, name: 'Fajar Pratama', track: 'ikhwan', iqabCount: 1, reportedToday: true },
+            { id: 3, name: 'Dimas Saputra', track: 'ikhwan', iqabCount: 3, reportedToday: false },
+            { id: 4, name: 'Aisyah Rahma', track: 'akhwat', iqabCount: 0, reportedToday: true },
+            { id: 5, name: 'Nabila Azzahra', track: 'akhwat', iqabCount: 2, reportedToday: false },
+            { id: 6, name: 'Siti Aminah', track: 'akhwat', iqabCount: 4, reportedToday: false }
+        ];
+
+        let logs = [
+            {
+                id: '1',
+                name: 'Fajar Pratama',
+                track: 'ikhwan',
+                book: 'Tadabbur Al-Fatihah',
+                pages: 14,
+                insight: 'Ngulang baca pelan-pelan ternyata bikin makna ayatnya lebih nempel di hati.',
+                extra: 'Ba\'da Subuh'
+            },
+            {
+                id: '2',
+                name: 'Aisyah Rahma',
+                track: 'akhwat',
+                book: 'Fikih Prioritas',
+                pages: 12,
+                insight: 'Ngingetin diri sendiri buat dahulukan yang paling penting dulu sebelum sibuk ke mana-mana.',
+                extra: 'Buku fisik'
+            }
+        ];
+
+        const EXTRA_FIELDS = {
+            ikhwan: {
+                title: 'Isian Khusus Ikhwan',
+                label: 'Waktu Baca Utama',
+                options: ['Ba\'da Subuh', 'Siang / Istirahat', 'Ba\'da Maghrib', 'Malam']
+            },
+            akhwat: {
+                title: 'Isian Khusus Akhwat',
+                label: 'Media Baca',
+                options: ['Buku fisik', 'E-book / PDF', 'Catatan ringkasan']
+            }
+        };
+
+        // Kumpulan Doa Pagi Islami
+        const MORNING_DUAS = [
+            {
+                arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا',
+                latin: '"Allāhumma innī as’aluka ‘ilman nāfi‘an, wa rizqan ṭayyiban, wa ‘amalan mutaqabbalan."',
+                meaning: 'Ya Allah, sungguh aku memohon kepada-Mu ilmu yang bermanfaat, rezeki yang baik, dan amal yang diterima.'
+            },
+            {
+                arabic: 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ',
+                latin: '"Allāhumma bika aṣbaḥnā, wa bika amsainā, wa bika naḥyā, wa bika namūtu wa ilaikan-nusyūr."',
+                meaning: 'Ya Allah, dengan rahmat dan pertolongan-Mu kami memasuki waktu pagi, dan dengan rahmat-Mu pula kami memasuki waktu petang, hidup, mati, dan kepada-Mu kami kembali.'
+            },
+            {
+                arabic: 'رَبِّ زِدْنِي عِلْمًا وَارْزُقْنِي فَهْمًا',
+                latin: '"Rabbi zidnī ‘ilman warzuqnī fahman."',
+                meaning: 'Ya Tuhanku, tambahkanlah kepadaku ilmu dan berilah aku karunia pemahaman.'
+            },
+            {
+                arabic: 'اللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي وَعَلِّمْنِي مَا يَنْفَعُنِي وَزِدْنِي عِلْمًا',
+                latin: '"Allāhummanfa‘nī bimā ‘allamtanī wa ‘allimnī mā yanfa‘unī wa zidnī ‘ilmā."',
+                meaning: 'Ya Allah, berilah manfaat atas ilmu yang Engkau ajarkan kepadaku, ajarkanlah kepadaku apa yang bermanfaat bagiku, dan tambahkanlah ilmuku.'
+            },
+            {
+                arabic: 'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ',
+                latin: '"Yā Ḥayyu yā Qayyūm, biraḥmatika astaghīts, aṣliḥ lī sya’nī kullah."',
+                meaning: 'Wahai Dzat Yang Maha Hidup lagi Maha Berdiri Sendiri, dengan rahmat-Mu aku memohon pertolongan. Perbaikilah seluruh urusanku.'
+            }
+        ];
+
+        function renderRandomMorningDua() {
+            const pick = MORNING_DUAS[Math.floor(Math.random() * MORNING_DUAS.length)];
+            const ar = document.getElementById('morning-dua-arabic');
+            const lt = document.getElementById('morning-dua-latin');
+            const mn = document.getElementById('morning-dua-meaning');
+            if (ar) ar.textContent = pick.arabic;
+            if (lt) lt.textContent = pick.latin;
+            if (mn) mn.textContent = pick.meaning;
+        }
+
+        // Kumpulan Motivasi Islami saat Submit Laporan
+        const SUBMIT_MOTIVATIONS = [
+            'Semoga setiap huruf yang dibaca menjadi pahala jariyah dan cahaya di hati.',
+            'Sedikit tapi istiqamah lebih dicintai Allah daripada banyak namun terputus. Tetap semangat!',
+            'Barang siapa menempuh jalan untuk mencari ilmu, Allah akan mudahkan baginya jalan menuju surga.',
+            'Ilmu yang bermanfaat akan terus mengalirkan kebaikan meski waktu terus berlalu. MasyaAllah!',
+            'Iqra’ — bacalah dengan menyebut nama Tuhanmu. Semoga hari-harimu dipenuhi keberkahan ilmu.',
+            'Istiqamah hari ini adalah hadiah terbaik untuk dirimu di masa depan. Barakallahu fiikum!'
+        ];
+
+        // Light / Dark Mode
+        function syncLogoTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const src = isDark ? 'logo-paboba-dark.png' : 'logo-paboba (1).png';
+            ['welcome-logo-img', 'header-logo-img'].forEach(id => {
+                const img = document.getElementById(id);
+                if (!img) return;
+                img.style.display = '';
+                img.src = src;
+            });
+            const welcomeFallback = document.getElementById('welcome-logo-fallback');
+            const headerFallback = document.getElementById('header-logo-fallback');
+            if (welcomeFallback) welcomeFallback.classList.add('hidden');
+            if (headerFallback) headerFallback.classList.add('hidden');
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const btn = document.getElementById('theme-toggle');
+            const btnMobile = document.getElementById('theme-toggle-mobile');
+            const isDark = html.classList.contains('dark');
+            const label = isDark ? 'Mode Malam' : 'Mode Siang';
+            html.classList.toggle('dark', !isDark);
+            if (btn) btn.textContent = label;
+            if (btnMobile) btnMobile.textContent = label;
+            syncLogoTheme();
+        }
+
+        // Modal helper
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        // Pesan inline
+        function showToast(msg, isError = false) {
+            const el = document.getElementById('toast-message');
+            el.textContent = msg;
+            el.className = 'mb-5 px-4 py-3 rounded-xl border text-sm fade-panel ' +
+                (isError
+                    ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-950/40 dark:border-red-800 dark:text-red-200'
+                    : 'bg-amber-50 border-amber-300 text-stone-900 dark:bg-stone-800 dark:border-amber-500/40 dark:text-amber-100');
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 3800);
+        }
+
+        // Jam WIB & penguncian otomatis pukul 23:00 WIB
+        function checkWibAndLock() {
+            const now = new Date();
+            const wibStr = new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            }).format(now);
+            const wibHour = parseInt(new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Jakarta',
+                hour: '2-digit',
+                hour12: false
+            }).format(now), 10);
+            const wibMinute = parseInt(new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Jakarta',
+                minute: '2-digit',
+                hour12: false
+            }).format(now), 10);
+
+            document.getElementById('live-clock-wib').textContent = `${wibStr} WIB`;
+
+            // Tampilkan Doa Pagi khusus jam 06:00 - 07:30 WIB
+            const totalMinutes = wibHour * 60 + wibMinute;
+            const isMorningDuaTime = totalMinutes >= (6 * 60) && totalMinutes <= (7 * 60 + 30);
+            const morningCard = document.getElementById('morning-dua-card');
+            if (morningCard) morningCard.classList.toggle('hidden', !isMorningDuaTime);
+            // Penguncian otomatis lewat pukul 23:59 WIB (tepat 23:59:59)
+            const isLocked = (wibHour > 23) || (wibHour === 23 && wibMinute > 59);
+            document.getElementById('lock-badge').classList.toggle('hidden', !isLocked);
+            document.getElementById('lock-warning').classList.toggle('hidden', !isLocked);
+            document.getElementById('submit-btn').disabled = isLocked;
+        }
+        checkWibAndLock();
+        setInterval(checkWibAndLock, 1000);
+
+        // Animasi loading halus saat pindah menu
+        function navigateTo(target) {
+            const loader = document.getElementById('page-loader');
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+
+            setTimeout(() => {
+                renderSection(target);
+                loader.classList.add('hidden');
+                loader.classList.remove('flex');
+            }, 260);
+        }
+
+        function renderSection(target) {
+            ['dashboard', 'peserta', 'pj'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = t === target
+                    ? 'btn-press text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg bg-amber-300 dark:bg-amber-400 text-stone-900 shadow-sm whitespace-nowrap'
+                    : 'btn-press text-xs sm:text-sm font-medium px-3 py-2 rounded-lg text-stone-700 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-stone-700 whitespace-nowrap';
+            });
+
+            document.getElementById('dashboard-view').classList.toggle('hidden', target !== 'dashboard');
+            document.getElementById('member-view').classList.toggle('hidden', target !== 'peserta');
+            document.getElementById('pj-view').classList.toggle('hidden', target !== 'pj');
+
+            const badge = document.getElementById('header-track-badge');
+            if (target === 'dashboard') {
+                if (badge) badge.textContent = 'DASHBOARD';
+                renderDashboard();
+                updateBatchLabels();
+                return;
+            }
+
+            if (target === 'pj') {
+                if (badge) badge.textContent = 'PANEL PJ';
+                document.getElementById('pj-pin-gate').classList.toggle('hidden', isPjUnlocked);
+                document.getElementById('pj-content').classList.toggle('hidden', !isPjUnlocked);
+                if (isPjUnlocked) {
+                    document.getElementById('input-batch-name').value = batchConfig.name;
+                    document.getElementById('input-batch-start').value = batchConfig.start;
+                    document.getElementById('input-batch-end').value = batchConfig.end;
+                    document.getElementById('input-pj-name').value = batchConfig.pjName;
+                    renderIqabTable();
+                }
+                return;
+            }
+
+            switchTrack(currentTrack);
+            updateBatchLabels();
+        }
+
+        function switchTrack(track) {
+            currentTrack = track;
+            const badge = document.getElementById('header-track-badge');
+            if (badge) badge.textContent = track.toUpperCase();
+            document.getElementById('form-track-label').textContent = track === 'ikhwan' ? 'Ikhwan' : 'Akhwat';
+            document.getElementById('history-track-label').textContent = track === 'ikhwan' ? 'Ikhwan' : 'Akhwat';
+
+            ['ikhwan', 'akhwat'].forEach(t => {
+                const sub = document.getElementById(`subtab-${t}`);
+                sub.className = t === track
+                    ? 'btn-press text-xs font-semibold px-4 py-1.5 rounded-md bg-white dark:bg-stone-900 text-stone-900 dark:text-amber-200 shadow-sm'
+                    : 'btn-press text-xs font-medium px-4 py-1.5 rounded-md text-stone-600 dark:text-stone-300';
+            });
+
+            renderMemberOptions();
+            renderExtraFields();
+            renderHistory();
+        }
+
+        function renderDashboard() {
+            const totalMembers = members.length;
+            const ikhwanCount = members.filter(m => m.track === 'ikhwan').length;
+            const akhwatCount = members.filter(m => m.track === 'akhwat').length;
+            const reportedCount = members.filter(m => m.reportedToday).length;
+            const pct = totalMembers ? Math.round((reportedCount / totalMembers) * 100) : 0;
+            const totalPages = logs.reduce((sum, l) => sum + (Number(l.pages) || 0), 0);
+
+            document.getElementById('dash-total-members').textContent = totalMembers;
+            document.getElementById('dash-split-members').textContent = `${ikhwanCount} Ikhwan · ${akhwatCount} Akhwat`;
+            document.getElementById('dash-reported-count').textContent = reportedCount;
+            document.getElementById('dash-reported-pct').textContent = `${pct}% dari total peserta`;
+            document.getElementById('dash-total-pages').textContent = totalPages;
+        }
+
+        function renderMemberOptions() {
+            const select = document.getElementById('member-name-select');
+            const filtered = members.filter(m => m.track === currentTrack);
+            select.innerHTML = filtered.map(m => `<option value="${m.name}">${m.name}</option>`).join('');
+            checkMemberIqabProofBox();
+        }
+
+        function checkMemberIqabProofBox() {
+            const box = document.getElementById('member-iqab-box');
+            const select = document.getElementById('member-name-select');
+            if (!box || !select) return;
+            const m = members.find(x => x.name === select.value && x.track === currentTrack);
+            if (!m || m.iqabCount <= 0) {
+                box.classList.add('hidden');
+                return;
+            }
+            const start = m.iqabStart || getTodayIsoWib();
+            const due = m.iqabDue || addDaysIso(start, 3);
+            document.getElementById('member-iqab-period').textContent = `Periode: ${start} s.d. ${due} (${m.iqabCount}x tidak laporan)`;
+            const badge = document.getElementById('member-iqab-proof-badge');
+            if (m.iqabProofUrl) {
+                badge.textContent = 'Bukti Terupload ✓';
+                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
+            } else {
+                badge.textContent = 'Belum Ada Bukti';
+                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
+            }
+            box.classList.remove('hidden');
+        }
+
+        async function saveIqabProofForMember(member, dataUrl) {
+            const uploadedAt = new Date().toISOString();
+            member.iqabProofUrl = dataUrl;
+            member.iqabProofAt = uploadedAt;
+            if (!member.iqabStart) member.iqabStart = getTodayIsoWib();
+            if (!member.iqabDue) member.iqabDue = addDaysIso(member.iqabStart, 3);
+            if (sb && typeof member.id === 'string') {
+                await sb.from('members').update({
+                    iqab_proof_url: dataUrl,
+                    iqab_proof_uploaded_at: uploadedAt,
+                    iqab_start_date: member.iqabStart,
+                    iqab_due_date: member.iqabDue
+                }).eq('id', member.id);
+            }
+            checkMemberIqabProofBox();
+            if (isPjUnlocked) renderIqabTable();
+        }
+
+        function handleMemberIqabProofUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            const select = document.getElementById('member-name-select');
+            if (!file || !select) return;
+            const m = members.find(x => x.name === select.value && x.track === currentTrack);
+            if (!m) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                await saveIqabProofForMember(m, e.target.result);
+                showToast(`Bukti screenshot iqab story untuk ${m.name} berhasil diupload.`);
+                event.target.value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handlePjIqabProofUpload(event, memberId) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const m = members.find(x => String(x.id) === String(memberId));
+            if (!m) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                await saveIqabProofForMember(m, e.target.result);
+                showToast(`Bukti screenshot iqab story ${m.name} tersimpan.`);
+                event.target.value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function openProofModal(memberId) {
+            const m = members.find(x => String(x.id) === String(memberId));
+            if (!m || !m.iqabProofUrl) return;
+            document.getElementById('proof-modal-title').textContent = `Bukti Iqab Story — ${m.name}`;
+            document.getElementById('proof-modal-meta').textContent = `Periode: ${m.iqabStart || '-'} s.d. ${m.iqabDue || '-'}`;
+            document.getElementById('proof-modal-img').src = m.iqabProofUrl;
+            openModal('proof-modal');
+        }
+
+        function updateBatchLabels() {
+            const headerInfo = document.getElementById('batch-header-info');
+            if (headerInfo) headerInfo.textContent = batchConfig.name;
+
+            const batchTitle = document.getElementById('card-batch-title');
+            if (batchTitle) batchTitle.textContent = batchConfig.name;
+
+            const batchDates = document.getElementById('card-batch-dates');
+            if (batchDates) batchDates.textContent = `${batchConfig.start} – ${batchConfig.end}`;
+
+            const pjEl = document.getElementById('welcome-pj-name');
+            if (pjEl) pjEl.textContent = `PJ: ${batchConfig.pjName}`;
+        }
+
+        function handlePagesPreset(val) {
+            const input = document.getElementById('pages-read');
+            if (val === 'custom') {
+                input.classList.remove('hidden');
+                input.value = '';
+                input.focus();
+            } else {
+                input.classList.add('hidden');
+                input.value = val;
+            }
+        }
+
+        function syncPageRange() {
+            const fromRaw = document.getElementById('page-from').value.trim();
+            const toRaw = document.getElementById('page-to').value.trim();
+            const fromVal = parseInt(fromRaw, 10);
+            const toVal = parseInt(toRaw, 10);
+            const feedback = document.getElementById('page-range-feedback');
+
+            if (!fromRaw || !toRaw) {
+                feedback.classList.add('hidden');
+                return;
+            }
+
+            if (isNaN(fromVal) || isNaN(toVal) || fromVal < 1 || toVal < fromVal) {
+                feedback.textContent = 'Pastikan halaman "Sampai Halaman" lebih besar atau sama dengan "Dari Halaman".';
+                feedback.className = 'px-3 py-2 rounded-lg text-xs font-medium border bg-red-50 border-red-200 text-red-700 dark:bg-red-950/40 dark:border-red-800 dark:text-red-300';
+                return;
+            }
+
+            const total = toVal - fromVal + 1;
+
+            if (total < 5) {
+                feedback.textContent = `Belum memenuhi minimal 5 halaman! (Saat ini ${total} halaman, kurang ${5 - total} halaman lagi — laporan belum bisa dikirim).`;
+                feedback.className = 'px-3 py-2 rounded-lg text-xs font-medium border bg-red-50 border-red-200 text-red-700 dark:bg-red-950/40 dark:border-red-800 dark:text-red-300';
+            } else {
+                feedback.textContent = `Alhamdulillah, memenuhi syarat minimal 5 halaman! (Total: ${total} halaman, dari Hal. ${fromVal} s.d. ${toVal}).`;
+                feedback.className = 'px-3 py-2 rounded-lg text-xs font-medium border bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300';
+            }
+        }
+
+        function toggleUzurReason() {
+            const checked = document.getElementById('uzur-change-book').checked;
+            const wrap = document.getElementById('uzur-reason-wrap');
+            const input = document.getElementById('uzur-reason');
+            wrap.classList.toggle('hidden', !checked);
+            if (!checked) input.value = '';
+            else input.focus();
+        }
+
+        function getTodayIsoWib() {
+            return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+        }
+
+        function addDaysIso(isoDate, days) {
+            const d = new Date(`${isoDate}T00:00:00`);
+            d.setDate(d.getDate() + days);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function renderExtraFields() {
+            // Isian waktu baca dan media baca sudah disetarakan untuk Ikhwan & Akhwat langsung di HTML
+        }
+
+        // Kontrol dropdown kustom agar posisinya selalu menempel tepat di bawah input (aman di mobile)
+        function openCustomDropdown(prefix) {
+            ['reading-time', 'reading-media'].forEach(p => {
+                const menu = document.getElementById(`${p}-menu`);
+                if (!menu) return;
+                if (p === prefix) {
+                    menu.classList.remove('hidden');
+                    filterCustomDropdown(p, document.getElementById(`${p}-input`).value);
+                } else {
+                    menu.classList.add('hidden');
+                }
+            });
+        }
+
+        function filterCustomDropdown(prefix, query) {
+            const menu = document.getElementById(`${prefix}-menu`);
+            if (!menu) return;
+            const q = (query || '').toLowerCase().trim();
+            const items = menu.querySelectorAll('li');
+            let visibleCount = 0;
+            items.forEach(li => {
+                const match = !q || li.textContent.toLowerCase().includes(q);
+                li.classList.toggle('hidden', !match);
+                if (match) visibleCount++;
+            });
+            menu.classList.toggle('hidden', visibleCount === 0);
+        }
+
+        function selectCustomOption(prefix, value) {
+            const input = document.getElementById(`${prefix}-input`);
+            const menu = document.getElementById(`${prefix}-menu`);
+            if (input) input.value = value;
+            if (menu) menu.classList.add('hidden');
+        }
+
+        // Tutup dropdown saat klik/sentuh di luar area input
+        document.addEventListener('click', (e) => {
+            ['reading-time', 'reading-media'].forEach(p => {
+                const wrap = document.getElementById(`wrap-${p}`);
+                const menu = document.getElementById(`${p}-menu`);
+                if (wrap && menu && !wrap.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+        });
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            const filtered = logs.filter(l => l.track === currentTrack);
+            list.innerHTML = filtered.length
+                ? filtered.map(item => `
+                    <article class="py-3.5 first:pt-0 last:pb-0">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-sm font-semibold">${item.name} &middot; <span class="font-normal text-stone-600 dark:text-stone-300">${item.book}</span></p>
+                            <span class="text-xs text-stone-500 dark:text-stone-400">${item.pages} hal${item.pageRange ? ` (Hal. ${item.pageRange})` : ''}${item.extra ? ` &middot; ${item.extra}` : ''}</span>
+                        </div>
+                    </article>
+                `).join('')
+                : `<p class="text-sm text-stone-500 py-3">Belum ada laporan di grup ini hari ini.</p>`;
+        }
+
+        function renderIqabTable() {
+            const tbody = document.getElementById('iqab-tbody');
+            tbody.innerHTML = members.map(m => {
+                let statusBadge = '';
+                if (m.iqabCount > 5) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">Gugur (>5x)</span>`;
+                } else if (m.iqabCount > 0) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">Wajib Iqab</span>`;
+                } else {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Aman</span>`;
+                }
+                const periodeHtml = (m.iqabCount > 0 && m.iqabStart && m.iqabDue)
+                    ? `<span class="text-xs font-medium text-amber-800 dark:text-amber-200 whitespace-nowrap">${m.iqabStart} s.d. ${m.iqabDue}</span>`
+                    : `<span class="text-xs text-stone-400">-</span>`;
+                const proofHtml = m.iqabCount > 0
+                    ? (m.iqabProofUrl
+                        ? `<button type="button" onclick="openProofModal('${m.id}')" class="btn-press text-xs font-semibold text-emerald-700 dark:text-emerald-300 underline whitespace-nowrap">Lihat Bukti</button>`
+                        : `<label class="btn-press cursor-pointer text-xs font-semibold text-amber-700 dark:text-amber-300 underline whitespace-nowrap">Upload<input type="file" accept="image/*" class="hidden" onchange="handlePjIqabProofUpload(event, '${m.id}')"></label>`)
+                    : `<span class="text-xs text-stone-400">-</span>`;
+                return `
+                    <tr>
+                        <td class="py-3 pr-3 font-medium">${m.name}</td>
+                        <td class="py-3 px-3 uppercase text-xs">${m.track}</td>
+                        <td class="py-3 px-3 font-semibold">${m.iqabCount}x</td>
+                        <td class="py-3 px-3">${periodeHtml}</td>
+                        <td class="py-3 px-3">${proofHtml}</td>
+                        <td class="py-3 px-3">${statusBadge}</td>
+                        <td class="py-3 pl-3">
+                            <button type="button" onclick="incrementIqab('${m.id}')" class="btn-press text-xs px-3 py-1.5 rounded-lg border border-amber-300 dark:border-stone-700 hover:bg-amber-50 dark:hover:bg-stone-800 mr-1.5">+1 (H+3)</button>
+                            <button type="button" onclick="resetIqab('${m.id}')" class="btn-press text-xs px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800">Reset</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function incrementIqab(id) {
+            const m = members.find(x => String(x.id) === String(id));
+            if (!m) return;
+            const start = getTodayIsoWib();
+            m.iqabCount += 1;
+            m.iqabStart = start;
+            m.iqabDue = addDaysIso(start, 3);
+            renderIqabTable();
+            checkMemberIqabProofBox();
+            if (sb && typeof m.id === 'string') {
+                sb.rpc('increment_iqab', { p_member_id: m.id }).catch(() => {});
+            }
+        }
+
+        function resetIqab(id) {
+            const m = members.find(x => String(x.id) === String(id));
+            if (!m) return;
+            m.iqabCount = 0;
+            m.iqabStart = null;
+            m.iqabDue = null;
+            m.iqabProofUrl = null;
+            m.iqabProofAt = null;
+            renderIqabTable();
+            checkMemberIqabProofBox();
+            if (sb && typeof m.id === 'string') {
+                sb.rpc('reset_iqab', { p_member_id: m.id }).catch(() => {});
+            }
+        }
+
+        function showPjAuthPopup(isSuccess, title, message) {
+            const icon = document.getElementById('pj-auth-icon');
+            document.getElementById('pj-auth-title').textContent = title;
+            document.getElementById('pj-auth-desc').textContent = message;
+            if (isSuccess) {
+                icon.textContent = '✓';
+                icon.className = 'w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center text-xl font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
+            } else {
+                icon.textContent = '✕';
+                icon.className = 'w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center text-xl font-bold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
+            }
+            openModal('pj-auth-modal');
+        }
+
+        document.getElementById('pj-pin-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const pin = document.getElementById('pj-pin-input').value.trim();
+            if (pin === PJ_PIN) {
+                isPjUnlocked = true;
+                renderSection('pj');
+                showPjAuthPopup(true, 'Akses PJ Diterima', 'Alhamdulillah, PIN benar. Panel PJ berhasil dibuka dan siap digunakan.');
+            } else {
+                document.getElementById('pj-pin-input').value = '';
+                showPjAuthPopup(false, 'Akses PJ Ditolak', 'Maaf, PIN yang kamu masukkan salah. Silakan cek kembali dan coba lagi.');
+            }
+        });
+
+        // Ubah PIN Panel PJ
+        document.getElementById('change-pin-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const oldPin = document.getElementById('old-pin-input').value.trim();
+            const newPin = document.getElementById('new-pin-input').value.trim();
+            const confirmPin = document.getElementById('confirm-pin-input').value.trim();
+
+            if (oldPin !== PJ_PIN) {
+                showToast('PIN lama yang kamu masukkan salah.', true);
+                return;
+            }
+            if (newPin.length < 4) {
+                showToast('PIN baru minimal 4 karakter ya.', true);
+                return;
+            }
+            if (newPin !== confirmPin) {
+                showToast('Konfirmasi PIN baru tidak cocok.', true);
+                return;
+            }
+
+            PJ_PIN = newPin;
+            localStorage.setItem('c30hm_pj_pin', newPin);
+            e.target.reset();
+            showPjAuthPopup(true, 'PIN Berhasil Diubah', 'PIN Panel PJ sudah diperbarui dan aktif digunakan mulai sekarang.');
+        });
+
+        // Submit laporan baca
+        document.getElementById('reading-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('member-name-select').value;
+            const book = document.getElementById('book-title').value.trim();
+            const pageFrom = parseInt(document.getElementById('page-from').value, 10);
+            const pageTo = parseInt(document.getElementById('page-to').value, 10);
+            const pages = parseInt(document.getElementById('pages-read').value, 10);
+            const isUzur = document.getElementById('uzur-change-book').checked;
+            const uzurReason = document.getElementById('uzur-reason').value.trim();
+            const readingTime = document.getElementById('reading-time-input').value.trim();
+            const readingMedia = document.getElementById('reading-media-input').value.trim();
+
+            if (!name || !book) {
+                showToast('Mohon lengkapi nama peserta dan judul buku ya.', true);
+                return;
+            }
+
+            if (isNaN(pageFrom) || isNaN(pageTo) || pageFrom < 1 || pageTo < pageFrom) {
+                showToast('Mohon isi tracking "Dari Halaman" dan "Sampai Halaman" dengan benar ya.', true);
+                return;
+            }
+
+            const calculatedPages = pageTo - pageFrom + 1;
+            const finalPages = !isNaN(pages) && pages > 0 ? Math.max(pages, calculatedPages) : calculatedPages;
+            if (calculatedPages < 5) {
+                showToast(`Laporan belum bisa dikirim: jumlah halaman baca hari ini minimal 5 halaman! (Saat ini Hal. ${pageFrom}-${pageTo} = ${calculatedPages} halaman).`, true);
+                return;
+            }
+
+            if (isUzur && !uzurReason) {
+                showToast('Karena centang udzur ganti buku aktif, mohon tuliskan alasannya ya.', true);
+                document.getElementById('uzur-reason').focus();
+                return;
+            }
+
+            const pageRange = `${pageFrom}-${pageTo}`;
+            const extra = [readingTime, readingMedia, isUzur ? `Udzur ganti buku: ${uzurReason}` : ''].filter(Boolean).join(' · ');
+
+            const member = members.find(m => m.name === name && m.track === currentTrack);
+
+            if (sb && activeBatchId && member) {
+                const { error } = await sb.from('reading_logs').insert({
+                    batch_id: activeBatchId,
+                    member_id: member.id,
+                    group_track: currentTrack,
+                    book_title: book,
+                    pages_read: finalPages,
+                    page_from: pageFrom,
+                    page_to: pageTo,
+                    is_uzur_change_book: isUzur,
+                    uzur_reason: isUzur ? uzurReason : null,
+                    reading_time: readingTime || null,
+                    reading_media: readingMedia || null
+                });
+                if (error) {
+                    const isDup = error.code === '23505';
+                    showToast(isDup ? 'Kamu sudah setor laporan hari ini.' : `Gagal menyimpan ke Supabase: ${error.message}`, true);
+                    return;
+                }
+            }
+
+            logs.unshift({ id: String(Date.now()), name, track: currentTrack, book, pages: finalPages, pageRange, extra });
+            if (member) member.reportedToday = true;
+
+            renderHistory();
+            renderDashboard();
+            const motivation = SUBMIT_MOTIVATIONS[Math.floor(Math.random() * SUBMIT_MOTIVATIONS.length)];
+            document.getElementById('submit-modal-desc').textContent =
+                `Jazakumullahu khairan, ${name}! Laporan baca "${book}" (${finalPages} halaman, Hal. ${pageRange}) sudah tersimpan. ${motivation}`;
+            openModal('submit-modal');
+            e.target.reset();
+            toggleUzurReason();
+        });
+
+        // Muat data awal dari Supabase (jika sudah dikonfigurasi)
+        async function loadFromSupabase() {
+            if (!sb) return;
+            try {
+                const todayWib = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+
+                const { data: batch } = await sb
+                    .from('batches')
+                    .select('*')
+                    .eq('is_active', true)
+                    .order('created_at', { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+
+                if (batch) {
+                    activeBatchId = batch.id;
+                    batchConfig = {
+                        name: batch.name,
+                        start: batch.start_date,
+                        end: batch.end_date,
+                        pjName: batch.pj_name
+                    };
+                }
+
+                const { data: dbMembers } = await sb
+                    .from('members')
+                    .select('*')
+                    .order('full_name', { ascending: true });
+
+                const { data: dbLogs } = await sb
+                    .from('reading_logs')
+                    .select('id, member_id, group_track, book_title, pages_read, reading_time, reading_media')
+                    .eq('log_date', todayWib)
+                    .order('created_at', { ascending: false });
+
+                const reportedSet = new Set((dbLogs || []).map(l => l.member_id));
+
+                if (dbMembers && dbMembers.length) {
+                    members = dbMembers.map(m => ({
+                        id: m.id,
+                        name: m.full_name,
+                        track: m.group_track,
+                        iqabCount: m.iqab_count,
+                        iqabStart: m.iqab_start_date,
+                        iqabDue: m.iqab_due_date,
+                        iqabProofUrl: m.iqab_proof_url,
+                        iqabProofAt: m.iqab_proof_uploaded_at,
+                        reportedToday: reportedSet.has(m.id)
+                    }));
+                }
+
+                if (dbLogs && dbLogs.length) {
+                    const memberNameMap = new Map(members.map(m => [m.id, m.name]));
+                    logs = dbLogs.map(l => ({
+                        id: l.id,
+                        name: memberNameMap.get(l.member_id) || 'Peserta',
+                        track: l.group_track,
+                        book: l.book_title,
+                        pages: l.pages_read,
+                        extra: [l.reading_time, l.reading_media].filter(Boolean).join(' · ')
+                    }));
+                }
+
+                updateBatchLabels();
+                renderDashboard();
+                renderMemberOptions();
+                renderHistory();
+            } catch (err) {
+                console.error('Gagal memuat data dari Supabase:', err);
+            }
+        }
+
+        // Upload / Hapus TTD PJ untuk Ekspor PDF
+        let pjSignatureDataUrl = '';
+        function handleSignatureUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                pjSignatureDataUrl = e.target.result;
+                document.getElementById('pj-signature-preview').src = pjSignatureDataUrl;
+                document.getElementById('pj-signature-preview-wrap').classList.remove('hidden');
+                document.getElementById('pj-signature-clear').classList.remove('hidden');
+                showToast('Tanda tangan PJ berhasil dipasang untuk Ekspor PDF.');
+            };
+            reader.readAsDataURL(file);
+        }
+        function clearSignature() {
+            pjSignatureDataUrl = '';
+            document.getElementById('pj-signature-input').value = '';
+            document.getElementById('pj-signature-preview').src = '';
+            document.getElementById('pj-signature-preview-wrap').classList.add('hidden');
+            document.getElementById('pj-signature-clear').classList.add('hidden');
+            clearSignatureCanvas();
+        }
+
+        // Canvas TTD Langsung PJ (Mouse & Sentuh)
+        let isDrawingSig = false;
+        let hasSigStroke = false;
+        function initSignatureCanvas() {
+            const canvas = document.getElementById('pj-signature-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#1c1917';
+
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+            };
+
+            const startDraw = (e) => {
+                e.preventDefault();
+                isDrawingSig = true;
+                hasSigStroke = true;
+                const pos = getPos(e);
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+            };
+            const moveDraw = (e) => {
+                if (!isDrawingSig) return;
+                e.preventDefault();
+                const pos = getPos(e);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+            };
+            const endDraw = () => {
+                isDrawingSig = false;
+            };
+
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', moveDraw);
+            window.addEventListener('mouseup', endDraw);
+            canvas.addEventListener('touchstart', startDraw, { passive: false });
+            canvas.addEventListener('touchmove', moveDraw, { passive: false });
+            window.addEventListener('touchend', endDraw);
+        }
+
+        function clearSignatureCanvas() {
+            const canvas = document.getElementById('pj-signature-canvas');
+            if (!canvas) return;
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            hasSigStroke = false;
+        }
+
+        function saveSignatureCanvas() {
+            const canvas = document.getElementById('pj-signature-canvas');
+            if (!canvas || !hasSigStroke) {
+                showToast('Silakan goreskan tanda tangan terlebih dahulu ya.', true);
+                return;
+            }
+            pjSignatureDataUrl = canvas.toDataURL('image/png');
+            document.getElementById('pj-signature-preview').src = pjSignatureDataUrl;
+            document.getElementById('pj-signature-preview-wrap').classList.remove('hidden');
+            document.getElementById('pj-signature-clear').classList.remove('hidden');
+            showToast('Tanda tangan PJ berhasil disimpan untuk Ekspor PDF.');
+        }
+
+        // =========================================================================
+        // FITUR BERSIHKAN / RESET DATA (PANEL PJ)
+        // =========================================================================
+        let pendingResetType = null;
+
+        function openResetConfirm(type) {
+            pendingResetType = type;
+            const titleEl = document.getElementById('reset-confirm-title');
+            const descEl = document.getElementById('reset-confirm-desc');
+
+            if (type === 'logs') {
+                titleEl.textContent = 'Reset Setoran Harian?';
+                descEl.textContent = 'Seluruh riwayat setoran baca hari ini akan dikosongkan dan status setor semua peserta kembali ke belum setor.';
+            } else if (type === 'iqab') {
+                titleEl.textContent = 'Reset Semua Iqab?';
+                descEl.textContent = 'Jumlah alfa/iqab serta periode H+3 seluruh peserta akan direset menjadi 0 (Aman).';
+            } else {
+                titleEl.textContent = 'Hapus Semua Data?';
+                descEl.textContent = 'Seluruh daftar peserta dan riwayat laporan baca akan dihapus permanen untuk memulai batch baru dari kosong.';
+            }
+
+            openModal('reset-confirm-modal');
+        }
+
+        async function executeResetData() {
+            const type = pendingResetType;
+            pendingResetType = null;
+            closeModal('reset-confirm-modal');
+            if (!type) return;
+
+            if (type === 'logs') {
+                logs = [];
+                members.forEach(m => { m.reportedToday = false; });
+                if (sb) {
+                    const todayWib = getTodayIsoWib();
+                    await sb.from('reading_logs').delete().eq('log_date', todayWib);
+                }
+                showToast('Setoran harian berhasil dibersihkan.');
+            } else if (type === 'iqab') {
+                members.forEach(m => {
+                    m.iqabCount = 0;
+                    m.iqabStart = null;
+                    m.iqabDue = null;
+                });
+                if (sb && activeBatchId) {
+                    await sb.from('members')
+                        .update({ iqab_count: 0, iqab_start_date: null, iqab_due_date: null })
+                        .eq('batch_id', activeBatchId);
+                }
+                showToast('Seluruh catatan iqab & periode H+3 berhasil direset ke 0.');
+            } else if (type === 'all') {
+                logs = [];
+                members = [];
+                if (sb && activeBatchId) {
+                    await sb.from('reading_logs').delete().eq('batch_id', activeBatchId);
+                    await sb.from('members').delete().eq('batch_id', activeBatchId);
+                }
+                showToast('Semua data peserta dan laporan berhasil dihapus.');
+            }
+
+            renderDashboard();
+            renderMemberOptions();
+            renderHistory();
+            renderIqabTable();
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function lockPjPanel() {
+            isPjUnlocked = false;
+            const pinInput = document.getElementById('pj-pin-input');
+            if (pinInput) pinInput.value = '';
+            renderSection('pj');
+            showToast('Panel PJ telah dikunci.');
+        }
+
+        function handleCsvImport(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const text = String(e.target.result || '');
+                    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                    let addedCount = 0;
+
+                    for (const line of lines) {
+                        const parts = line.split(',').map(p => p.trim());
+                        const name = parts[0];
+                        const track = (parts[1] || 'ikhwan').toLowerCase() === 'akhwat' ? 'akhwat' : 'ikhwan';
+                        if (!name || name.toLowerCase() === 'nama') continue;
+
+                        const exists = members.some(m => m.name.toLowerCase() === name.toLowerCase() && m.track === track);
+                        if (exists) continue;
+
+                        const newMember = {
+                            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                            name,
+                            track,
+                            iqabCount: 0,
+                            reportedToday: false
+                        };
+                        members.push(newMember);
+                        addedCount += 1;
+
+                        if (sb && activeBatchId) {
+                            await sb.from('members').insert({
+                                batch_id: activeBatchId,
+                                full_name: name,
+                                group_track: track,
+                                iqab_count: 0
+                            });
+                        }
+                    }
+
+                    renderMemberOptions();
+                    renderDashboard();
+                    if (isPjUnlocked) renderIqabTable();
+                    showToast(addedCount > 0 ? `${addedCount} peserta berhasil diimpor.` : 'Tidak ada peserta baru yang ditambahkan.');
+                } catch (err) {
+                    showToast(`Gagal mengimpor CSV: ${err.message}`, true);
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function exportPdfReport() {
+            const printWin = window.open('', '_blank', 'width=900,height=700');
+            if (!printWin) {
+                showToast('Pop-up diblokir browser. Izinkan pop-up untuk mengekspor PDF.', true);
+                return;
+            }
+
+            const printDate = new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                dateStyle: 'full'
+            }).format(new Date());
+
+            const rowsHtml = members.map(m => {
+                const statusText = m.iqabCount > 5 ? 'Gugur (>5x)' : (m.iqabCount > 0 ? 'Wajib Iqab' : 'Aman');
+                const setoranText = m.reportedToday ? 'Sudah Setor' : 'Belum Setor';
+                return `
+                    <tr>
+                        <td>${m.name}</td>
+                        <td style="text-transform:uppercase;">${m.track}</td>
+                        <td>${setoranText}</td>
+                        <td>${m.iqabCount}x</td>
+                        <td>${statusText}</td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="5">Belum ada data peserta.</td></tr>';
+
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Rekapan ${batchConfig.name} — C30HM by PABOBA</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; color: #1c1917; padding: 28px; line-height: 1.5; }
+                        h1 { margin: 0 0 4px; font-size: 20px; }
+                        .meta { font-size: 12px; color: #57534e; margin-bottom: 18px; border-bottom: 2px solid #f59e0b; padding-bottom: 10px; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+                        th, td { border: 1px solid #d6d3d1; padding: 8px 10px; text-align: left; }
+                        th { background: #fef3c7; }
+                        .footer-pj { margin-top: 32px; text-align: right; font-size: 13px; }
+                        .ttd-box { width: 180px; height: 78px; margin: 10px 0 6px auto; border: 1px dashed #a8a29e; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+                        .ttd-box img { max-width: 170px; max-height: 70px; object-fit: contain; }
+                        .pj-name { margin-top: 4px; font-weight: bold; text-decoration: underline; }
+                    </style>
+                </head>
+                <body>
+                    <h1>Rekapan Laporan Baca — C30HM by PABOBA</h1>
+                    <div class="meta">
+                        <strong>Batch:</strong> ${batchConfig.name} (${batchConfig.start} s.d. ${batchConfig.end})<br>
+                        <strong>Tanggal Cetak:</strong> ${printDate}<br>
+                        <strong>PJ Bertugas:</strong> ${batchConfig.pjName}
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Peserta</th>
+                                <th>Grup</th>
+                                <th>Setoran Hari Ini</th>
+                                <th>Jumlah Alfa / Iqab</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="footer-pj">
+                        Mengetahui,<br>
+                        PJ C30HM by PABOBA
+                        <div class="ttd-box">
+                            ${pjSignatureDataUrl ? `<img src="${pjSignatureDataUrl}" alt="TTD PJ">` : '<span style="font-size:11px;color:#78716c;">( Tanda Tangan )</span>'}
+                        </div>
+                        <div class="pj-name">${batchConfig.pjName}</div>
+                    </div>
+                    <script>
+                        window.onload = function() {
+                            window.focus();
+                            window.print();
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWin.document.close();
+        }
+
+        // Inisialisasi awal
+        syncLogoTheme();
+        initSignatureCanvas();
+        renderRandomMorningDua();
+        renderSection('dashboard');
+        loadFromSupabase();
+    </script>
+</body>
+</html>
