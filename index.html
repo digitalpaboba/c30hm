@@ -164,7 +164,7 @@
 
             <!-- Nama PJ di sudut kanan bawah -->
             <p id="welcome-pj-name" class="mt-4 text-right text-[11px] font-medium text-stone-500 dark:text-stone-400">
-                PJ: Ustadz / Admin PABOBA
+                PJ: belum diatur
             </p>
         </div>
     </div>
@@ -202,7 +202,7 @@
         <div class="max-w-4xl mx-auto flex items-center justify-center gap-2.5">
             <h1 class="text-sm sm:text-base font-bold tracking-tight text-stone-900 dark:text-amber-200">C30HM by PABOBA</h1>
             <span class="text-stone-300 dark:text-stone-700">&middot;</span>
-            <span id="batch-header-info" class="text-xs font-medium text-stone-600 dark:text-stone-400">Batch 04</span>
+            <span id="batch-header-info" class="text-xs font-medium text-stone-600 dark:text-stone-400">Batch belum diatur</span>
         </div>
     </div>
 
@@ -309,21 +309,23 @@
 
         <!-- 0. Tampilan Dashboard (Highlight Rekapan & Rules) -->
         <section id="dashboard-view" class="space-y-6 fade-panel">
+            <p id="card-batch-dates" class="hidden text-sm font-semibold text-center text-amber-800 dark:text-amber-300"></p>
+
             <!-- Highlight Rekapan -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="bg-gradient-to-br from-amber-50 to-white dark:from-stone-900 dark:to-stone-900 border border-amber-300/80 dark:border-stone-800 rounded-xl p-5 shadow-sm">
                     <span class="text-xs font-medium text-amber-800 dark:text-stone-400">Total Peserta Aktif</span>
-                    <p id="dash-total-members" class="mt-1 text-2xl font-bold text-stone-900 dark:text-amber-300">6</p>
-                    <p id="dash-split-members" class="mt-1 text-xs text-stone-500 dark:text-stone-400">3 Ikhwan &middot; 3 Akhwat</p>
+                    <p id="dash-total-members" class="mt-1 text-2xl font-bold text-stone-900 dark:text-amber-300">0</p>
+                    <p id="dash-split-members" class="mt-1 text-xs text-stone-500 dark:text-stone-400">0 Ikhwan &middot; 0 Akhwat</p>
                 </div>
                 <div class="bg-gradient-to-br from-white to-amber-50/70 dark:from-stone-900 dark:to-stone-900 border border-amber-300/80 dark:border-stone-800 rounded-xl p-5 shadow-sm">
                     <span class="text-xs font-medium text-amber-800 dark:text-stone-400">Sudah Setor Hari Ini</span>
-                    <p id="dash-reported-count" class="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">2</p>
-                    <p id="dash-reported-pct" class="mt-1 text-xs text-stone-500 dark:text-stone-400">33% dari total peserta</p>
+                    <p id="dash-reported-count" class="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">0</p>
+                    <p id="dash-reported-pct" class="mt-1 text-xs text-stone-500 dark:text-stone-400">0% dari total peserta</p>
                 </div>
                 <div class="bg-gradient-to-br from-amber-50 to-white dark:from-stone-900 dark:to-stone-900 border border-amber-300/80 dark:border-stone-800 rounded-xl p-5 shadow-sm">
                     <span class="text-xs font-medium text-amber-800 dark:text-stone-400">Total Halaman Hari Ini</span>
-                    <p id="dash-total-pages" class="mt-1 text-2xl font-bold text-stone-900 dark:text-stone-100">26</p>
+                    <p id="dash-total-pages" class="mt-1 text-2xl font-bold text-stone-900 dark:text-stone-100">0</p>
                     <p class="mt-1 text-xs text-stone-500 dark:text-stone-400">Akumulasi Ikhwan & Akhwat</p>
                 </div>
             </div>
@@ -523,7 +525,7 @@
                 <h2 class="text-base font-bold">Akses Terbatas Panel PJ</h2>
                 <p class="text-xs text-stone-500 dark:text-stone-400 mt-1 mb-4">Masukkan PIN PJ untuk membuka pengaturan batch, peserta baru, dan pantau iqab.</p>
                 <form id="pj-pin-form" class="space-y-3">
-                    <input type="password" id="pj-pin-input" maxlength="8" required placeholder="Masukkan PIN (demo: 1234)"
+                    <input type="password" id="pj-pin-input" maxlength="8" required placeholder="Masukkan PIN"
                         class="w-full text-center tracking-widest px-3.5 py-2.5 text-sm bg-amber-50/40 dark:bg-stone-800 border border-amber-200 dark:border-stone-700 rounded-lg focus:outline-none focus:border-amber-400">
                     <button type="submit" class="btn-press w-full py-2.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-stone-900 text-xs font-semibold">
                         Buka Panel PJ
@@ -599,7 +601,7 @@
                         </div>
                         <div class="sm:col-span-3">
                             <button type="submit" class="btn-press px-5 py-2.5 rounded-lg bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-900 text-xs font-semibold">
-                                Simpan Pengaturan Batch
+                                Simpan Perubahan
                             </button>
                         </div>
                     </form>
@@ -822,8 +824,8 @@
         // KONFIGURASI SUPABASE
         // Ganti dengan Project URL & anon public key dari Settings -> API Supabase
         // =========================================================================
-        const SUPABASE_URL = 'https://ppskafrglqtttcegaess.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_yQx8KPWAyhzD_aYl1zj6Jw_fu7YEgp1';
+        const SUPABASE_URL = 'https://pyukaepkrdrgnjvffqun.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_5kKoarAuxffwluKUz0-SYw__dEjcYNj';
         const isSupabaseConfigured = !SUPABASE_URL.includes('YOUR_PROJECT_ID') && !SUPABASE_ANON_KEY.includes('YOUR_ANON_PUBLIC_KEY');
         const sb = (isSupabaseConfigured && window.supabase)
             ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -833,43 +835,15 @@
         // State utama (fallback lokal jika Supabase belum diisi)
         let currentTrack = 'ikhwan';
         let isPjUnlocked = false;
-        let PJ_PIN = localStorage.getItem('c30hm_pj_pin') || '';
-        let batchConfig = {
-            name: 'Batch 04',
-            start: '2026-12-01',
-            end: '2026-12-30',
-            pjName: 'Admin PABOBA'
-        };
+        let PJ_PIN = localStorage.getItem('c30hm_pj_pin') || '1234';
+        let batchConfig = { name: '', start: '', end: '', pjName: '' };
+        try {
+            Object.assign(batchConfig, JSON.parse(localStorage.getItem('c30hm_batch') || '{}'));
+        } catch (e) { /* cache rusak: abaikan */ }
 
-        let members = [
-            { id: 1, name: 'Rafi Hidayat', track: 'ikhwan', iqabCount: 0, reportedToday: false },
-            { id: 2, name: 'Fajar Pratama', track: 'ikhwan', iqabCount: 1, reportedToday: true },
-            { id: 3, name: 'Dimas Saputra', track: 'ikhwan', iqabCount: 3, reportedToday: false },
-            { id: 4, name: 'Aisyah Rahma', track: 'akhwat', iqabCount: 0, reportedToday: true },
-            { id: 5, name: 'Nabila Azzahra', track: 'akhwat', iqabCount: 2, reportedToday: false },
-            { id: 6, name: 'Siti Aminah', track: 'akhwat', iqabCount: 4, reportedToday: false }
-        ];
+        let members = [];
 
-        let logs = [
-            {
-                id: '1',
-                name: 'Fajar Pratama',
-                track: 'ikhwan',
-                book: 'Tadabbur Al-Fatihah',
-                pages: 14,
-                insight: 'Ngulang baca pelan-pelan ternyata bikin makna ayatnya lebih nempel di hati.',
-                extra: 'Ba\'da Subuh'
-            },
-            {
-                id: '2',
-                name: 'Aisyah Rahma',
-                track: 'akhwat',
-                book: 'Fikih Prioritas',
-                pages: 12,
-                insight: 'Ngingetin diri sendiri buat dahulukan yang paling penting dulu sebelum sibuk ke mana-mana.',
-                extra: 'Buku fisik'
-            }
-        ];
+        let logs = [];
 
         const EXTRA_FIELDS = {
             ikhwan: {
@@ -1060,10 +1034,7 @@
                 document.getElementById('pj-pin-gate').classList.toggle('hidden', isPjUnlocked);
                 document.getElementById('pj-content').classList.toggle('hidden', !isPjUnlocked);
                 if (isPjUnlocked) {
-                    document.getElementById('input-batch-name').value = batchConfig.name;
-                    document.getElementById('input-batch-start').value = batchConfig.start;
-                    document.getElementById('input-batch-end').value = batchConfig.end;
-                    document.getElementById('input-pj-name').value = batchConfig.pjName;
+                    fillBatchForm();
                     renderIqabTable();
                 }
                 return;
@@ -1110,7 +1081,9 @@
         function renderMemberOptions() {
             const select = document.getElementById('member-name-select');
             const filtered = members.filter(m => m.track === currentTrack);
-            select.innerHTML = filtered.map(m => `<option value="${m.name}">${m.name}</option>`).join('');
+            select.innerHTML = filtered.length
+                ? filtered.map(m => `<option value="${m.name}">${m.name}</option>`).join('')
+                : '<option value="">Belum ada peserta. Minta PJ menambahkan.</option>';
             checkMemberIqabProofBox();
         }
 
@@ -1193,18 +1166,36 @@
             openModal('proof-modal');
         }
 
+        function formatTanggal(iso) {
+            if (!iso) return '-';
+            return new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date(`${iso}T00:00:00`));
+        }
+
         function updateBatchLabels() {
-            const headerInfo = document.getElementById('batch-header-info');
-            if (headerInfo) headerInfo.textContent = batchConfig.name;
+            document.getElementById('batch-header-info').textContent = batchConfig.name || 'Batch belum diatur';
+            document.getElementById('welcome-pj-name').textContent = `PJ: ${batchConfig.pjName || 'belum diatur'}`;
 
-            const batchTitle = document.getElementById('card-batch-title');
-            if (batchTitle) batchTitle.textContent = batchConfig.name;
+            const dates = document.getElementById('card-batch-dates');
+            const hasDates = batchConfig.start && batchConfig.end;
+            dates.classList.toggle('hidden', !hasDates);
+            dates.textContent = hasDates
+                ? `${batchConfig.name}: ${formatTanggal(batchConfig.start)} – ${formatTanggal(batchConfig.end)}`
+                : '';
+        }
 
-            const batchDates = document.getElementById('card-batch-dates');
-            if (batchDates) batchDates.textContent = `${batchConfig.start} – ${batchConfig.end}`;
+        function fillBatchForm() {
+            document.getElementById('input-batch-name').value = batchConfig.name;
+            document.getElementById('input-batch-start').value = batchConfig.start;
+            document.getElementById('input-batch-end').value = batchConfig.end;
+            document.getElementById('input-pj-name').value = batchConfig.pjName;
+        }
 
-            const pjEl = document.getElementById('welcome-pj-name');
-            if (pjEl) pjEl.textContent = `PJ: ${batchConfig.pjName}`;
+        function refreshAllViews() {
+            updateBatchLabels();
+            renderDashboard();
+            renderMemberOptions();
+            renderHistory();
+            renderIqabTable();
         }
 
         function handlePagesPreset(val) {
@@ -1368,7 +1359,7 @@
                         </td>
                     </tr>
                 `;
-            }).join('');
+            }).join('') || '<tr><td colspan="7" class="py-4 text-center text-stone-500">Belum ada peserta. Tambahkan lewat form di atas.</td></tr>';
         }
 
         function incrementIqab(id) {
@@ -1452,6 +1443,96 @@
             e.target.reset();
             showPjAuthPopup(true, 'PIN Berhasil Diubah', 'PIN Panel PJ sudah diperbarui dan aktif digunakan mulai sekarang.');
         });
+
+        // Simpan perubahan pengaturan batch
+        async function saveBatchToDb() {
+            const row = {
+                name: batchConfig.name,
+                start_date: batchConfig.start,
+                end_date: batchConfig.end,
+                pj_name: batchConfig.pjName
+            };
+            const query = activeBatchId
+                ? sb.from('batches').update(row).eq('id', activeBatchId)
+                : sb.from('batches').insert({ ...row, is_active: true });
+            const { data, error } = await query.select();
+            if (error) throw error;
+            if (!data || !data.length) throw new Error('database menolak perubahan (cek policy RLS)');
+            activeBatchId = data[0].id;
+        }
+
+        document.getElementById('batch-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const next = {
+                name: document.getElementById('input-batch-name').value.trim(),
+                start: document.getElementById('input-batch-start').value,
+                end: document.getElementById('input-batch-end').value,
+                pjName: document.getElementById('input-pj-name').value.trim()
+            };
+            if (!next.name || !next.start || !next.end || !next.pjName) {
+                showToast('Mohon lengkapi semua isian pengaturan.', true);
+                return;
+            }
+            if (next.end < next.start) {
+                showToast('Tanggal berakhir tidak boleh sebelum tanggal mulai.', true);
+                return;
+            }
+
+            batchConfig = next;
+            updateBatchLabels();
+            let problem = '';
+            try {
+                localStorage.setItem('c30hm_batch', JSON.stringify(batchConfig));
+                localStorage.setItem('c30hm_pj_signature', pjSignatureDataUrl);
+            } catch (err) {
+                problem = 'Penyimpanan browser penuh atau diblokir.';
+            }
+            if (sb) {
+                try {
+                    await saveBatchToDb();
+                } catch (err) {
+                    problem = `Belum tersimpan ke database: ${err.message}`;
+                }
+            } else {
+                problem = 'Database tidak tersambung, perubahan hanya di perangkat ini.';
+            }
+            showToast(problem || 'Perubahan tersimpan. Semua tampilan sudah diperbarui.', Boolean(problem));
+            document.getElementById('toast-message').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        // Tambah peserta baru
+        document.getElementById('add-member-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('new-member-name').value.trim();
+            const track = document.getElementById('new-member-track').value;
+            if (!name) return;
+            if (members.some(m => m.name.toLowerCase() === name.toLowerCase() && m.track === track)) {
+                showToast('Nama itu sudah ada di grup tersebut.', true);
+                return;
+            }
+            const error = await addMember(name, track);
+            if (error) {
+                showToast(`Peserta belum tersimpan: ${error}`, true);
+                return;
+            }
+            e.target.reset();
+            refreshAllViews();
+            showToast(`${name} berhasil ditambahkan.`);
+        });
+
+        async function addMember(name, track) {
+            let id = Date.now() + Math.random();
+            if (sb) {
+                if (!activeBatchId) return 'isi pengaturan batch lalu tekan Simpan Perubahan dulu.';
+                const { data, error } = await sb.from('members')
+                    .insert({ batch_id: activeBatchId, full_name: name, group_track: track, iqab_count: 0 })
+                    .select().single();
+                if (error) return error.message;
+                id = data.id;
+            }
+            members.push({ id, name, track, iqabCount: 0, reportedToday: false });
+            return '';
+        }
 
         // Submit laporan baca
         document.getElementById('reading-form').addEventListener('submit', async (e) => {
@@ -1565,7 +1646,7 @@
 
                 const reportedSet = new Set((dbLogs || []).map(l => l.member_id));
 
-                if (dbMembers && dbMembers.length) {
+                if (dbMembers) {
                     members = dbMembers.map(m => ({
                         id: m.id,
                         name: m.full_name,
@@ -1579,7 +1660,7 @@
                     }));
                 }
 
-                if (dbLogs && dbLogs.length) {
+                if (dbLogs) {
                     const memberNameMap = new Map(members.map(m => [m.id, m.name]));
                     logs = dbLogs.map(l => ({
                         id: l.id,
@@ -1591,10 +1672,8 @@
                     }));
                 }
 
-                updateBatchLabels();
-                renderDashboard();
-                renderMemberOptions();
-                renderHistory();
+                refreshAllViews();
+                if (batch && isPjUnlocked) fillBatchForm();
             } catch (err) {
                 console.error('Gagal memuat data dari Supabase:', err);
             }
@@ -1800,24 +1879,9 @@
                         const exists = members.some(m => m.name.toLowerCase() === name.toLowerCase() && m.track === track);
                         if (exists) continue;
 
-                        const newMember = {
-                            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-                            name,
-                            track,
-                            iqabCount: 0,
-                            reportedToday: false
-                        };
-                        members.push(newMember);
+                        const error = await addMember(name, track);
+                        if (error) throw new Error(error);
                         addedCount += 1;
-
-                        if (sb && activeBatchId) {
-                            await sb.from('members').insert({
-                                batch_id: activeBatchId,
-                                full_name: name,
-                                group_track: track,
-                                iqab_count: 0
-                            });
-                        }
                     }
 
                     renderMemberOptions();
@@ -1920,10 +1984,18 @@
         // Inisialisasi awal
         syncLogoTheme();
         initSignatureCanvas();
+        try {
+            pjSignatureDataUrl = localStorage.getItem('c30hm_pj_signature') || '';
+        } catch (e) { /* penyimpanan diblokir */ }
+        if (pjSignatureDataUrl) {
+            document.getElementById('pj-signature-preview').src = pjSignatureDataUrl;
+            document.getElementById('pj-signature-preview-wrap').classList.remove('hidden');
+            document.getElementById('pj-signature-clear').classList.remove('hidden');
+        }
+        updateBatchLabels();
         renderRandomMorningDua();
         renderSection('dashboard');
-        
+        loadFromSupabase();
     </script>
-    <script src="pj-sync.js"></script>
 </body>
 </html>
