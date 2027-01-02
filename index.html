@@ -651,12 +651,21 @@
                         </button>
                     </div>
 
+                    <div class="flex flex-wrap items-center gap-2 mb-4">
+                        <label for="rekap-date" class="text-xs font-semibold">Tanggal Rekapan</label>
+                        <input type="date" id="rekap-date" onchange="gantiTanggalRekap(this.value)" class="px-3 py-1.5 rounded-lg border border-amber-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-xs">
+                        <button type="button" onclick="gantiTanggalRekap(addDaysIso(getTodayIsoWib(), -1))" class="btn-press px-3 py-1.5 rounded-lg border border-amber-300 dark:border-stone-700 text-xs font-semibold">Kemarin</button>
+                        <button type="button" onclick="gantiTanggalRekap('')" class="btn-press px-3 py-1.5 rounded-lg border border-amber-300 dark:border-stone-700 text-xs font-semibold">Hari Ini</button>
+                        <span id="rekap-ringkasan" class="text-xs text-stone-500 dark:text-stone-400"></span>
+                    </div>
+
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm text-left border-collapse">
                             <thead>
                                 <tr class="border-b border-amber-200/80 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
                                     <th class="py-2.5 pr-3 font-semibold">Nama Peserta</th>
                                     <th class="py-2.5 px-3 font-semibold">Grup</th>
+                                    <th class="py-2.5 px-3 font-semibold">Setoran</th>
                                     <th class="py-2.5 px-3 font-semibold">Alfa / Iqab</th>
                                     <th class="py-2.5 px-3 font-semibold">Periode Iqab (H+3)</th>
                                     <th class="py-2.5 px-3 font-semibold">Bukti Story</th>
@@ -824,8 +833,8 @@
         // KONFIGURASI SUPABASE
         // Ganti dengan Project URL & anon public key dari Settings -> API Supabase
         // =========================================================================
-        const SUPABASE_URL = 'https://ppskafrglqtttcegaess.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_yQx8KPWAyhzD_aYl1zj6Jw_fu7YEgp1';
+        const SUPABASE_URL = 'https://pyukaepkrdrgnjvffqun.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_5kKoarAuxffwluKUz0-SYw__dEjcYNj';
         const isSupabaseConfigured = !SUPABASE_URL.includes('YOUR_PROJECT_ID') && !SUPABASE_ANON_KEY.includes('YOUR_ANON_PUBLIC_KEY');
         const sb = (isSupabaseConfigured && window.supabase)
             ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -1326,7 +1335,35 @@
                 : `<p class="text-sm text-stone-500 py-3">Belum ada laporan di grup ini hari ini.</p>`;
         }
 
+        // Rekapan per tanggal: dihitung dari data laporan, tidak mengubah apa pun di database
+        let rekapPilihan = '';
+        let rekapData = { tanggal: '', ids: new Set() };
+        const tanggalRekap = () => rekapPilihan || getTodayIsoWib();
+
+        function gantiTanggalRekap(iso) {
+            rekapPilihan = iso === getTodayIsoWib() ? '' : iso;
+            renderIqabTable();
+            loadFromSupabase();
+        }
+
+        function statusSetoran(m) {
+            const t = tanggalRekap(), hariIni = getTodayIsoWib();
+            if (!sb) return t === hariIni ? (m.reportedToday ? 'Sudah Setor' : 'Belum Setor') : '-';
+            if (rekapData.tanggal !== t) return 'Memuat…';
+            if (rekapData.ids.has(m.id)) return 'Sudah Setor';
+            if (t > hariIni) return '-';
+            if ((batchConfig.start && t < batchConfig.start) || (batchConfig.end && t > batchConfig.end)) return 'Di luar batch';
+            if (m.joined && t < m.joined) return 'Belum terdaftar';
+            return t < hariIni ? 'Tidak Laporan' : 'Belum Setor';
+        }
+
         function renderIqabTable() {
+            document.getElementById('rekap-date').value = tanggalRekap();
+            document.getElementById('rekap-date').max = getTodayIsoWib();
+            const semua = members.map(statusSetoran);
+            const hitung = v => semua.filter(x => x === v).length;
+            document.getElementById('rekap-ringkasan').textContent =
+                `Sudah setor: ${hitung('Sudah Setor')} · Belum: ${hitung('Belum Setor')} · Tidak laporan: ${hitung('Tidak Laporan')}`;
             const tbody = document.getElementById('iqab-tbody');
             tbody.innerHTML = members.map(m => {
                 let statusBadge = '';
@@ -1349,6 +1386,7 @@
                     <tr>
                         <td class="py-3 pr-3 font-medium">${m.name}</td>
                         <td class="py-3 px-3 uppercase text-xs">${m.track}</td>
+                        <td class="py-3 px-3 text-xs font-semibold whitespace-nowrap">${statusSetoran(m)}</td>
                         <td class="py-3 px-3 font-semibold">${m.iqabCount}x</td>
                         <td class="py-3 px-3">${periodeHtml}</td>
                         <td class="py-3 px-3">${proofHtml}</td>
@@ -1359,7 +1397,7 @@
                         </td>
                     </tr>
                 `;
-            }).join('') || '<tr><td colspan="7" class="py-4 text-center text-stone-500">Belum ada peserta. Tambahkan lewat form di atas.</td></tr>';
+            }).join('') || '<tr><td colspan="8" class="py-4 text-center text-stone-500">Belum ada peserta. Tambahkan lewat form di atas.</td></tr>';
         }
 
         function incrementIqab(id) {
@@ -1673,7 +1711,12 @@
                     .eq('log_date', todayWib)
                     .order('created_at', { ascending: false });
 
-                const gagal = e1 || e2 || e3;
+                const tRekap = tanggalRekap();
+                const { data: dbRekap, error: e4 } = await sb
+                    .from('reading_logs').select('member_id').eq('log_date', tRekap);
+                if (!e4 && tRekap === tanggalRekap()) rekapData = { tanggal: tRekap, ids: new Set(dbRekap.map(l => l.member_id)) };
+
+                const gagal = e1 || e2 || e3 || e4;
                 if (gagal) throw gagal;
 
                 const reportedSet = new Set((dbLogs || []).map(l => l.member_id));
@@ -1688,7 +1731,8 @@
                         iqabDue: m.iqab_due_date,
                         iqabProofUrl: m.iqab_proof_url,
                         iqabProofAt: m.iqab_proof_uploaded_at,
-                        reportedToday: reportedSet.has(m.id)
+                        reportedToday: reportedSet.has(m.id),
+                        joined: m.created_at ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(m.created_at)) : ''
                     }));
                 }
 
@@ -1957,6 +2001,12 @@
         }
 
         function exportPdfReport() {
+            const tPdf = tanggalRekap();
+            if (sb && rekapData.tanggal !== tPdf) {
+                showToast('Data tanggal ini masih dimuat, coba lagi sebentar.', true);
+                return;
+            }
+            const labelPdf = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(tPdf));
             const printWin = window.open('', '_blank', 'width=900,height=700');
             if (!printWin) {
                 showToast('Pop-up diblokir browser. Izinkan pop-up untuk mengekspor PDF.', true);
@@ -1970,7 +2020,7 @@
 
             const rowsHtml = members.map(m => {
                 const statusText = m.iqabCount > 5 ? 'Gugur (>5x)' : (m.iqabCount > 0 ? 'Wajib Iqab' : 'Aman');
-                const setoranText = m.reportedToday ? 'Sudah Setor' : 'Belum Setor';
+                const setoranText = statusSetoran(m);
                 return `
                     <tr>
                         <td>${m.name}</td>
@@ -1987,7 +2037,7 @@
                 <html lang="id">
                 <head>
                     <meta charset="UTF-8">
-                    <title>Rekapan ${batchConfig.name} — C30HM by PABOBA</title>
+                    <title>Rekapan ${tPdf} ${batchConfig.name} — C30HM by PABOBA</title>
                     <style>
                         body { font-family: Arial, sans-serif; color: #1c1917; padding: 28px; line-height: 1.5; }
                         h1 { margin: 0 0 4px; font-size: 20px; }
@@ -2005,6 +2055,7 @@
                     <h1>Rekapan Laporan Baca — C30HM by PABOBA</h1>
                     <div class="meta">
                         <strong>Batch:</strong> ${batchConfig.name} (${batchConfig.start} s.d. ${batchConfig.end})<br>
+                        <strong>Tanggal Rekapan:</strong> ${labelPdf}<br>
                         <strong>Tanggal Cetak:</strong> ${printDate}<br>
                         <strong>PJ Bertugas:</strong> ${batchConfig.pjName}
                     </div>
@@ -2013,8 +2064,8 @@
                             <tr>
                                 <th>Nama Peserta</th>
                                 <th>Grup</th>
-                                <th>Setoran Hari Ini</th>
-                                <th>Jumlah Alfa / Iqab</th>
+                                <th>Setoran</th>
+                                <th>Total Alfa / Iqab (saat ini)</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
